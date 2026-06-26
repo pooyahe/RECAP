@@ -1,0 +1,28 @@
+[Unit]
+Description=Meeting Memo Realtime FastAPI service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__APP_USER__
+Group=__APP_GROUP__
+WorkingDirectory=__APP_ROOT__
+EnvironmentFile=-/etc/meetingmemo/meetingmemo.env
+Environment=PYTHONUNBUFFERED=1
+# Single worker on purpose: the GPU models (Whisper/pyannote/LLM) are loaded per
+# process, so multiple workers multiply VRAM usage and contend on one GPU.
+# The placeholders below are substituted by deploy/setup_nginx_systemd.sh
+# (or setup_letsencrypt_nginx.sh) from the actual checkout location.
+ExecStart=__VENV_PY__ -m uvicorn meeting_memo_realtime.server:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=false
+ReadWritePaths=__APP_ROOT__
+
+[Install]
+WantedBy=multi-user.target

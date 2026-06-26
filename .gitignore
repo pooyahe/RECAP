@@ -1,0 +1,47 @@
+# Python cache/build artifacts
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+meeting_memo_realtime/venv/
+
+# Local runtime output
+*.log
+server_https.log
+server.log
+
+# Local secrets/config
+.env
+.env.*
+deploy/meetingmemo.env
+
+# TLS / local certs
+certs/
+
+# Large local models
+meeting_memo_realtime/models/**
+!meeting_memo_realtime/models/
+!meeting_memo_realtime/models/README.md
+!meeting_memo_realtime/models/whisper/
+!meeting_memo_realtime/models/whisper/README.md
+!meeting_memo_realtime/models/llm/
+!meeting_memo_realtime/models/llm/README.md
+!meeting_memo_realtime/models/diarizer/
+!meeting_memo_realtime/models/diarizer/README.md
+*.gguf
+*.gguf.zip
+*.pt
+
+# OS/editor noise
+.DS_Store
+.vscode/
+.idea/
+
+# Notebook checkpoints
+.ipynb_checkpoints/

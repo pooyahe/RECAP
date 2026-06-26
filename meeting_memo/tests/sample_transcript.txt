@@ -1,0 +1,7 @@
+SPEAKER 1: Hello everyone, let's start the meeting about the new product launch.
+SPEAKER 2: Yes, we need to finalize the launch date.
+SPEAKER 3: I think we should launch on March 15th.
+SPEAKER 2: That date works for me. Decision: The launch date is March 15th.
+SPEAKER 1: Action item for Sarah: prepare the marketing plan by February 25th.
+SPEAKER 3: I'll handle the product demo creation.
+SPEAKER 2: Next step: schedule a follow‑up meeting next Monday.

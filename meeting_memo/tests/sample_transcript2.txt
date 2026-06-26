@@ -1,0 +1,5 @@
+SPK1: First item: we should decide the project timeline.
+SPK2: Decision: We'll start development on April 1st.
+SPK3: Action item: John to set up the repository by March 20th.
+SPK1: Do we need to hire a new designer?
+SPK2: Next steps: finalize budget and schedule a planning meeting.

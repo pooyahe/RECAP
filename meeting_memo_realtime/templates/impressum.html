@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Impressum & Compliance - RECAP</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main class="container legal-page">
+      <header class="header">
+        <h1>Impressum & Compliance</h1>
+        <p class="sub">Rechtliche Angaben und Datenschutz-/Compliance-Informationen für das RECAP-Tool.</p>
+      </header>
+
+      <section class="card legal-card">
+        <h2>1) Anbieterkennzeichnung (Impressum gemäß § 5 TMG)</h2>
+        <p><strong>Betreiber / Verantwortliche Stelle:</strong> [FIRMA / ORGANISATION EINTRAGEN]</p>
+        <p><strong>Anschrift:</strong> [STRASSE, HAUSNUMMER, PLZ, ORT, LAND]</p>
+        <p><strong>Vertreten durch:</strong> [NAME DER VERANTWORTLICHEN PERSON]</p>
+        <p><strong>Kontakt:</strong> [E-MAIL], [TELEFON]</p>
+        <p><strong>USt-IdNr. (falls vorhanden):</strong> [UST-ID]</p>
+      </section>
+
+      <section class="card legal-card">
+        <h2>2) Wer hat die App erstellt?</h2>
+        <p>
+          Diese App wurde von <strong>[TEAM / ABTEILUNG EINTRAGEN]</strong> entwickelt und wird technisch betrieben von
+          <strong>[BETRIEBSVERANTWORTLICHE STELLE EINTRAGEN]</strong>.
+        </p>
+        <p>
+          Technischer Kontakt (Owner): <strong>[OWNER NAME + KONTAKT]</strong><br />
+          Fachlicher Kontakt (Process Owner): <strong>[PROCESS OWNER + KONTAKT]</strong>
+        </p>
+        <p>
+          Hinweis: Die obigen Angaben müssen vor Produktiveinsatz durch die realen Verantwortlichen ersetzt werden.
+        </p>
+      </section>
+
+      <section class="card legal-card">
+        <h2>3) Zweck und Einsatz des Tools</h2>
+        <p>
+          RECAP (Real-time Extraction of Conversation And Points) dient der Audio-Transkription und automatischen Zusammenfassung von Meetings. Die Nutzung ist nur zulässig,
+          wenn alle Gesprächsteilnehmer vor Beginn informiert wurden und der Aufzeichnung/Transkription zugestimmt haben.
+        </p>
+        <p>
+          Das Tool bleibt lokal und ist ausschließlich im BMW-Netzwerk verfügbar. Es ist nicht aus dem öffentlichen Internet erreichbar.
+        </p>
+        <p>
+          Serverstandort: BMW-Standort München, Deutschland.
+        </p>
+        <p>
+          In der Anwendung ist eine verpflichtende Einwilligungs-Bestätigung integriert; ohne gesetztes Kontrollkästchen kann die
+          Transkription nicht gestartet werden.
+        </p>
+      </section>
+
+      <section class="card legal-card">
+        <h2>4) Datenschutz und Compliance-Umsetzung (DSGVO-orientiert)</h2>
+        <ul>
+          <li><strong>Rechtsgrundlage / Einwilligung:</strong> Vor Transkriptionsstart wird die Zustimmung aller Teilnehmenden aktiv bestätigt.</li>
+          <li><strong>Datenminimierung:</strong> Es werden nur für die Transkription und Memo-Erstellung erforderliche Meetingdaten verarbeitet.</li>
+          <li><strong>Transportverschlüsselung:</strong> Datenübertragung erfolgt per TLS (HTTPS).</li>
+          <li><strong>Zugriffsschutz:</strong> Zugriff ist auf autorisierte Nutzer und Systeme im vorgesehenen Netzwerkbereich zu beschränken.</li>
+          <li><strong>Speicherbegrenzung:</strong> Audio-/Transkriptionsdaten sind nach definierten Aufbewahrungsfristen zu löschen.</li>
+          <li><strong>Betriebskontrolle:</strong> Logs, Konfigurationsänderungen und Deployments sind nachvollziehbar zu dokumentieren.</li>
+          <li><strong>Auftragsverarbeitung:</strong> Bei externer Verarbeitung sind AV-Verträge und Drittlandprüfungen erforderlich.</li>
+          <li><strong>Betroffenenrechte:</strong> Anfragen zu Auskunft, Berichtigung, Löschung oder Einschränkung über die oben genannte Kontaktstelle.</li>
+        </ul>
+      </section>
+
+      <section class="card legal-card">
+        <h2>5) Technische Sicherheitsmaßnahmen (TOMs)</h2>
+        <ul>
+          <li>HTTPS mit starken TLS-Einstellungen (u. a. TLS 1.3 bevorzugt)</li>
+          <li>Absicherung des Reverse Proxy (Nginx) inkl. Security Header</li>
+          <li>Dienstbetrieb über systemd mit eingeschränkten Rechten</li>
+          <li>Rollen- und Zugriffsmodell nach Need-to-know</li>
+          <li>Regelmäßige Patches für OS, Python-Pakete und Modellabhängigkeiten</li>
+        </ul>
+      </section>
+
+      <section class="card legal-card">
+        <h2>6) English Summary (Creator & Compliance)</h2>
+        <p>
+          This app was created by <strong>[INSERT TEAM/DEPARTMENT]</strong> and is operated by
+          <strong>[INSERT OPERATIONS OWNER]</strong>. It is designed for meeting transcription and memo generation under explicit
+          participant consent.
+        </p>
+        <p>
+          Compliance controls include mandatory consent confirmation, TLS-protected transport, data minimization, restricted access,
+          retention/deletion governance, and documented operational ownership. Replace all placeholder fields with the real legal and
+          operational contacts before productive use.
+        </p>
+      </section>
+
+      <section class="card legal-card">
+        <h2>7) Wichtiger Hinweis</h2>
+        <p>
+          Diese Seite ist eine technische Vorlage und ersetzt keine rechtliche Beratung. Die finale juristische Prüfung und Freigabe
+          muss durch die zuständige Rechts-/Datenschutzstelle erfolgen.
+        </p>
+        <p>
+          <strong>§ 201 StGB:</strong> Nutzer sind selbst dafür verantwortlich, vor jeder Aufzeichnung/Transkription alle erforderlichen
+          Einwilligungen einzuholen.
+        </p>
+        <p>
+          <strong>KI-Nutzung:</strong> Die in dieser Anwendung verarbeiteten Audio- und Textdaten werden nicht zum Training von KI-Modellen
+          verwendet.
+        </p>
+      </section>
+
+      <footer class="footer">
+        <p><a href="/">← Zurück zur Anwendung</a></p>
+      </footer>
+    </main>
+  </body>
+</html>
