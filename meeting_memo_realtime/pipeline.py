@@ -34,10 +34,10 @@ def main() -> None:
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
     # ASR
+    root = Path(__file__).resolve().parent
+    whisper_model = root / "models" / "whisper" / "small"
     try:
-        transcriber = WhisperTranscriber(
-            "guillaumekln/faster-whisper-small.en"  # HuggingFace CTranslate2 model
-        )
+        transcriber = WhisperTranscriber(str(whisper_model))
     except ModelNotAvailableError:
         transcriber = None
 
@@ -49,8 +49,9 @@ def main() -> None:
     transcription = transcriber.transcribe_file(str(input_path))
 
     # Diarisation
+    diarizer_model = root / "models" / "diarizer" / "model"
     try:
-        diarizer = Diarizer("pyannote/speaker-diarization-3.1")  # HuggingFace model ID
+        diarizer = Diarizer(str(diarizer_model))
     except NoDiarizationModel:
         diarizer = Diarizer()
     diarised_segments = diarizer.diarize_segments(transcription["segments"])
@@ -58,7 +59,7 @@ def main() -> None:
     # Summarisation
     # Resolve the model path relative to this package so it works regardless of
     # the current working directory.
-    _llm_model = Path(__file__).resolve().parent / "models" / "llm" / "mistral-7b-instruct-q4.gguf"
+    _llm_model = root / "models" / "llm" / "mistral-7b-instruct-q4.gguf"
     try:
         summarizer = Summarizer(str(_llm_model))
     except NoSummarizationModel:

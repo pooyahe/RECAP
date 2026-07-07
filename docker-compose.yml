@@ -1,0 +1,49 @@
+services:
+  recap:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: recap-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      RECAP_HTTP_PORT: "8000"
+      RECAP_WORKERS: "1"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_DATASETS_OFFLINE: "1"
+    volumes:
+      - ./deploy:/app/deploy:ro
+      - ./meeting_memo_realtime/models:/app/meeting_memo_realtime/models
+      - ./certs:/app/certs
+    networks:
+      - recap-local
+    command: ["python", "server_control.py", "run", "--http", "--host", "0.0.0.0", "--port", "8000"]
+
+  recap-https:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: recap-app-https
+    profiles: ["https"]
+    restart: unless-stopped
+    ports:
+      - "8443:8443"
+    environment:
+      RECAP_HTTPS_PORT: "8443"
+      RECAP_WORKERS: "1"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_DATASETS_OFFLINE: "1"
+    volumes:
+      - ./deploy:/app/deploy:ro
+      - ./meeting_memo_realtime/models:/app/meeting_memo_realtime/models
+      - ./certs:/app/certs
+    networks:
+      - recap-local
+    command: ["python", "server_control.py", "run", "--https", "--host", "0.0.0.0", "--port", "8443"]
+
+networks:
+  recap-local:
+    internal: true

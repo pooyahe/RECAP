@@ -17,7 +17,8 @@ except ImportError:  # pragma: no cover
     Model = None  # type: ignore
     SpeakerDiarization = None  # type: ignore
 
-# HuggingFace cache paths for locally cached pyannote models
+# Local Hugging Face cache paths. RECAP only reads already-present files here;
+# it does not contact Hugging Face at runtime.
 _HF_CACHE = Path.home() / ".cache" / "huggingface" / "hub"
 
 # Hyperparameters from the official pyannote/speaker-diarization-3.1 config
@@ -46,8 +47,7 @@ def _find_snapshot(model_name: str) -> Optional[str]:
 def _build_local_pipeline() -> object:
     """Build a SpeakerDiarization pipeline from locally cached models.
 
-    This avoids needing an HF_TOKEN for gated models that are already
-    downloaded in the HuggingFace cache.
+    This uses only model files that are already present on the machine.
     """
     seg_path = _find_snapshot("pyannote/segmentation-3.0")
     emb_path = _find_snapshot("pyannote/wespeaker-voxceleb-resnet34-LM")
@@ -55,12 +55,12 @@ def _build_local_pipeline() -> object:
     if not seg_path:
         raise NoDiarizationModel(
             "Segmentation model not found in local cache. "
-            "Run once with HF_TOKEN set, or download pyannote/segmentation-3.0 manually."
+            "Download pyannote/segmentation-3.0 manually before running RECAP."
         )
     if not emb_path:
         raise NoDiarizationModel(
             "Embedding model not found in local cache. "
-            "Run once with HF_TOKEN set, or download pyannote/wespeaker-voxceleb-resnet34-LM manually."
+            "Download pyannote/wespeaker-voxceleb-resnet34-LM manually before running RECAP."
         )
 
     seg_model = Model.from_pretrained(seg_path)
@@ -98,35 +98,16 @@ class Diarizer:
         self.pipeline = None
 
         if model_path and Pipeline is not None:
-            # Strategy 1: Build from local cache (no HF_TOKEN needed)
+            # Build from local files/cache only. No network or token fallback.
             try:
                 self.pipeline = _build_local_pipeline()
-                print("[DIARIZER] Loaded pyannote pipeline from local cache (no HF_TOKEN needed)", flush=True)
+                print("[DIARIZER] Loaded pyannote pipeline from local cache", flush=True)
                 return
             except Exception as local_err:
                 print(f"[DIARIZER] Local cache build failed: {local_err}", flush=True)
-
-            # Strategy 2: HuggingFace from_pretrained (needs HF_TOKEN for gated models)
-            token = os.getenv("HF_TOKEN")
-            is_local_path = os.path.exists(model_path)
-            if (not token) and (not is_local_path):
-                raise NoDiarizationModel(
-                    "HF_TOKEN is not set and diarization model path is not local; "
-                    "skipping pyannote and using heuristic diarization."
-                )
-            try:
-                self.pipeline = Pipeline.from_pretrained(model_path, token=token)
-                try:
-                    import torch  # type: ignore
-                    if torch.cuda.is_available():
-                        self.pipeline.to("cuda")
-                except Exception:
-                    pass
-                print(f"[DIARIZER] Loaded pyannote pipeline from HF: {model_path}", flush=True)
-            except Exception as e:
-                raise NoDiarizationModel(
-                    f"Could not load diarisation model '{model_path}'. Error: {e}"
-                )
+            raise NoDiarizationModel(
+                "Diarization model is not available locally; using heuristic diarization."
+            )
 
     def diarize_segments(self, segments: List[Dict[str, object]]) -> List[Dict[str, object]]:
         """Fallback diarization when no audio context is provided."""

@@ -96,8 +96,8 @@ tail -f server.log
 
 ## 📌 Important Notes
 
-1. **HuggingFace Token**: Put `HF_TOKEN=...` in `.env` or `deploy/meetingmemo.env`
-2. **Models**: See `meeting_memo_realtime/models/README.md` for exactly what to download and where to place it
+1. **Models**: See `meeting_memo_realtime/models/README.md` for exactly what to download and where to place local model files
+2. **Local-only runtime**: RECAP does not require third-party model tokens or services during processing
 3. **Port**: Server runs on port 8000
 4. **Processing Time**: 
    - Transcription: ~1-2 minutes for 5-minute audio

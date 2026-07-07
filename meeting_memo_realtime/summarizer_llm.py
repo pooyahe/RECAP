@@ -21,7 +21,7 @@ from typing import Dict, List, Any, Optional
 
 try:
     from llama_cpp import Llama  # type: ignore
-except ImportError:  # pragma: no cover
+except Exception:  # pragma: no cover
     Llama = None  # type: ignore
 
 

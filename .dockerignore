@@ -1,0 +1,27 @@
+*
+!Dockerfile
+!Dockerfile.gpu
+!.dockerignore
+!server_control.py
+!meeting_memo_realtime/
+!meeting_memo_realtime/**
+
+# Even inside the whitelisted app tree, keep local runtime assets out of the image.
+meeting_memo_realtime/venv/
+meeting_memo_realtime/venv/**
+meeting_memo_realtime/models/**
+!meeting_memo_realtime/models/
+!meeting_memo_realtime/models/README.md
+!meeting_memo_realtime/models/whisper/
+!meeting_memo_realtime/models/whisper/README.md
+!meeting_memo_realtime/models/diarizer/
+!meeting_memo_realtime/models/diarizer/README.md
+!meeting_memo_realtime/models/llm/
+!meeting_memo_realtime/models/llm/README.md
+meeting_memo_realtime/**/__pycache__/
+meeting_memo_realtime/**/*.pyc
+
+# Other large local artifacts that should never ship
+.git/
+*.gguf
+*.zip

@@ -71,7 +71,7 @@ install -d -m 0755 "$WEBROOT" "$ENV_DIR" "$NGINX_OVERRIDE_DST_DIR"
 
 if [[ ! -f "$ENV_FILE" ]]; then
     install -m 0600 "$ENV_EXAMPLE_SRC" "$ENV_FILE"
-    echo "Created $ENV_FILE from example. Edit it if you need HF_TOKEN/CUDA settings."
+    echo "Created $ENV_FILE from example. Edit it if you need local model/CUDA settings."
 fi
 
 render "$SERVICE_SRC" > "$SERVICE_DST"

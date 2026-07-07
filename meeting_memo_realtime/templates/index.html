@@ -4,12 +4,24 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>RECAP</title>
-    <link rel="stylesheet" href="/static/style.css?v=3" />
+    <link rel="stylesheet" href="/static/style.css?v=4" />
   </head>
   <body>
     <main class="container">
       <header class="header">
-        <h1>RECAP <span id="loadIndicator" class="load-indicator load-green" title="Server load">&#9679; Available</span></h1>
+        <div class="header-title-row">
+          <h1>RECAP <span id="loadIndicator" class="load-indicator load-green" title="Server load">&#9679; Available</span></h1>
+          <div class="tool-language-buttons" aria-label="Page language">
+            <button id="toolLanguageEn" class="language-button" type="button" data-tool-language="en" aria-pressed="true">
+              <span class="flag flag-uk" aria-hidden="true"></span>
+              EN
+            </button>
+            <button id="toolLanguageDe" class="language-button" type="button" data-tool-language="de" aria-pressed="false">
+              <span class="flag flag-de" aria-hidden="true"></span>
+              DE
+            </button>
+          </div>
+        </div>
         <p class="sub"><strong>R</strong>eal-time <strong>E</strong>xtraction of <strong>C</strong>onversation <strong>A</strong>nd <strong>P</strong>oints</p>
       </header>
 
@@ -27,7 +39,7 @@
 
         <div class="row">
           <label>
-            Language
+            Transcription language
             <select id="languageSelect">
               <option value="">Auto-detect</option>
               <option value="de">German (Deutsch)</option>
@@ -169,23 +181,7 @@
           <h2>RECAP Memo (Markdown)</h2>
           <textarea id="memo" placeholder="Memo will appear here..."></textarea>
           <div class="row actions">
-            <button id="exportConfluenceBtn" disabled title="Export transcript and memo to Confluence">Export to Confluence</button>
-          </div>
-          <div id="confluenceConfig" class="confluence-config" style="display:none;">
-            <div class="row">
-              <label>
-                Confluence Space Key
-                <input id="confluenceSpace" type="text" placeholder="e.g. TEAM" />
-              </label>
-              <label>
-                Parent Page ID (optional)
-                <input id="confluenceParentId" type="text" placeholder="e.g. 123456" />
-              </label>
-            </div>
-            <div class="row actions">
-              <button id="confluencePublishBtn">Publish to Confluence</button>
-              <button id="confluenceCancelBtn" class="btn-secondary">Cancel</button>
-            </div>
+            <button id="exportTxtBtn" disabled title="Download transcript and memo as a text file">Export .txt</button>
           </div>
         </div>
       </section>
@@ -196,13 +192,12 @@
       </section>
 
       <footer class="footer">
-        <p>Local-first: audio is uploaded only to your own server (BMW network only, not publicly accessible from the internet).</p>
-        <p>Server location: BMW offices in Munich, Germany.</p>
+        <p>Local-first portfolio project: audio is processed by the running app server and is not intentionally stored by the application.</p>
         <p><a href="/impressum">Impressum & Compliance</a></p>
         <p><a href="/datenschutz">Datenschutzerklärung</a></p>
       </footer>
     </main>
 
-    <script src="/static/app.js?v=14"></script>
+    <script src="/static/app.js?v=20"></script>
   </body>
 </html>

@@ -4,7 +4,9 @@
 
 RECAP is a self-hosted meeting transcription and memo-generation app. It records or uploads meeting audio, creates a transcript, optionally applies speaker diarization, and generates a structured memo with summary, decisions, action items, open questions, and next steps.
 
-The project is designed to run inside your own environment. Audio stays on your infrastructure, and the large model files are intentionally **not** stored in Git.
+The project is designed to run inside your own environment. Audio stays on your infrastructure, model inference is local, and the large model files are intentionally **not** stored in Git.
+
+This is an open-source portfolio project by **Dr. Pouya Hedayati**, not a commercial hosted service. Use, modification, and redistribution are permitted under the MIT License as long as the copyright/license notice is preserved. Keep `NOTICE` with forks or redistributed copies to identify the original author and source project.
 
 ## What the app does
 
@@ -44,15 +46,7 @@ The repo excludes the real model files because they are too large for Git.
 
 ### 1. Whisper model
 
-Recommended:
-- `faster-whisper-small`
-
-Default behavior:
-- The app can use the Hugging Face model ID directly:
-  - `guillaumekln/faster-whisper-small`
-
-Fully local/offline option:
-- Put the local model here:
+Put the local Faster-Whisper model here:
 
 ```text
 meeting_memo_realtime/models/whisper/small/
@@ -66,15 +60,7 @@ WHISPER_MODEL_PATH=./meeting_memo_realtime/models/whisper/small
 
 ### 2. Diarization model
 
-Recommended:
-- `pyannote/speaker-diarization-3.1`
-
-Default behavior:
-- The app can use the Hugging Face model ID directly:
-  - `pyannote/speaker-diarization-3.1`
-
-Fully local/offline option:
-- Put the local diarization pipeline here:
+Put the local diarization model files here:
 
 ```text
 meeting_memo_realtime/models/diarizer/model/
@@ -84,13 +70,6 @@ Then set:
 
 ```bash
 DIARIZATION_MODEL_PATH=./meeting_memo_realtime/models/diarizer/model
-```
-
-Note:
-- If you use the Hugging Face model ID, you also need:
-
-```bash
-HF_TOKEN=your-token
 ```
 
 ### 3. LLM model for memo generation
@@ -142,7 +121,6 @@ Create either:
 Example:
 
 ```bash
-HF_TOKEN=replace-with-your-huggingface-token
 WHISPER_MODEL_PATH=./meeting_memo_realtime/models/whisper/small
 DIARIZATION_MODEL_PATH=./meeting_memo_realtime/models/diarizer/model
 SUMMARISER_MODEL_PATH=./meeting_memo_realtime/models/llm/mistral-7b-instruct-q4.gguf
@@ -150,12 +128,98 @@ CUDA_HOME=/usr/local/cuda
 LD_LIBRARY_PATH=/usr/local/cuda/lib64
 ```
 
+Default export:
+- The UI exports memo and transcript as a local `.txt` download.
+- Screenshots are not included in the `.txt` export.
+
 ## How to start the app
+
+The app can now be started the same way on Windows, Linux, or macOS through the Python launcher:
+
+```bash
+python server_control.py start --https
+```
+
+That command:
+- loads `.env` and `deploy/meetingmemo.env` if present
+- creates self-signed certificates if they do not exist yet
+- starts the FastAPI server in the background
+- writes logs to `server_https.log`
+
+For plain HTTP instead of HTTPS:
+
+```bash
+python server_control.py start --http --port 8000
+```
+
+## Docker setup
+
+Docker gives you the same host setup on Windows, Linux, and macOS as long as Docker Desktop or Docker Engine is available.
+
+1. Create your runtime env file:
+
+```bash
+cp deploy/meetingmemo.env.example deploy/meetingmemo.env
+```
+
+2. Put your local models under:
+
+```text
+meeting_memo_realtime/models/
+```
+
+3. Start the default HTTP container:
+
+```bash
+docker compose up --build recap
+```
+
+For an NVIDIA GPU host, use the GPU override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build recap
+```
+
+4. Open:
+
+```text
+http://localhost:8000/
+```
+
+The compose file mounts these host folders into the container:
+- `./meeting_memo_realtime/models` for Whisper, diarization, and GGUF model files
+- `./certs` for optional HTTPS certificates
+
+If you want container-managed HTTPS with a self-signed certificate:
+
+```bash
+docker compose --profile https up --build recap-https
+```
+
+For HTTPS on an NVIDIA GPU host:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile https up --build recap-https
+```
+
+Then open:
+
+```text
+https://localhost:8443/
+```
+
+Notes:
+- The default Docker service uses HTTP because TLS is usually terminated by a reverse proxy or ingress in container deployments.
+- The `recap-https` profile generates self-signed certs inside the mounted `certs/` directory if they do not exist yet.
+- `docker-compose.gpu.yml` switches the build to `Dockerfile.gpu` and reserves an NVIDIA GPU device for Docker hosts that support GPU workloads.
+- The GPU image expects NVIDIA driver support on the host plus Docker GPU support such as Docker Desktop GPU integration or NVIDIA Container Toolkit.
+- The GPU build compiles `llama-cpp-python` with CUDA and installs CUDA-enabled PyTorch wheels for pyannote.
+- To stop the stack, run `docker compose down`.
 
 ### Option 1: HTTP
 
 ```bash
-./start_server.sh
+python server_control.py start --http --port 8000
 ```
 
 This starts the app on:
@@ -167,7 +231,7 @@ http://localhost:8000/
 ### Option 2: HTTPS
 
 ```bash
-./start_server_https.sh
+python server_control.py start --https
 ```
 
 This starts the app on:
@@ -177,14 +241,20 @@ https://localhost:8443/
 ```
 
 Notes:
-- The HTTPS script creates a self-signed certificate if needed.
+- The Python launcher creates a self-signed certificate if needed.
 - The browser will show a security warning for the self-signed cert.
-- The current HTTPS startup uses **4 workers**.
+- The default startup uses **1 worker** to avoid loading GPU-heavy models multiple times.
 
 ## How to stop the app
 
 ```bash
-./stop_server.sh
+python server_control.py stop --https
+```
+
+Check status with:
+
+```bash
+python server_control.py status --https
 ```
 
 ## Typical setup steps for a new user
@@ -195,7 +265,7 @@ Notes:
 4. Download the required models
 5. Put the models into the paths shown above
 6. Create `.env` or `deploy/meetingmemo.env`
-7. Start the app with `./start_server_https.sh`
+7. Start the app with `python server_control.py start --https`
 8. Open the UI in the browser
 
 ## Example installation
@@ -208,7 +278,7 @@ source .venv/bin/activate
 pip install -r meeting_memo_realtime/requirements.txt
 cp deploy/meetingmemo.env.example deploy/meetingmemo.env
 # edit deploy/meetingmemo.env
-./start_server_https.sh
+python server_control.py start --https
 ```
 
 ## UI and usage
@@ -232,10 +302,15 @@ Long transcripts can exceed the LLM context window. The app now uses chunked mem
 - Model files are **not committed** to the repository
 - Local certs, logs, caches, and virtual environments are also excluded
 - For fully offline use, store all models locally and configure their paths via environment variables
-- For pyannote via Hugging Face, `HF_TOKEN` is required
+- RECAP does not use third-party model APIs or tokens at runtime
 
 ## More detailed docs
 
 - `meeting_memo_realtime/README.md`
 - `UI_SETUP.md`
 - `meeting_memo_realtime/models/README.md`
+
+Legacy Bash wrappers are still available on Unix-like systems:
+- `./start_server_https.sh`
+- `./stop_server.sh`
+- `./generate_ssl_cert.sh`

@@ -1,10 +1,18 @@
+# Web app runtime
 fastapi>=0.110
 uvicorn[standard]>=0.23
+python-multipart>=0.0.9
+
+# Audio decoding and processing
 pydub>=0.25
 soundfile>=0.12
 numpy>=1.23
+
+# Local transcription / diarization / memo models
 ctranslate2>=4.0
 faster-whisper>=0.9.0
-pyannote-audio>=3.0.1
+pyannote-audio>=3.0.1,<4.0
 llama-cpp-python>=0.2.22
-httpx>=0.25
+
+# Local HTTPS certificate generation
+cryptography>=43.0

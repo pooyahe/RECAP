@@ -1,13 +1,5 @@
 #!/bin/bash
-# Meeting Memo Realtime Server Stop Script
+set -euo pipefail
 
-echo "Stopping Meeting Memo Realtime server..."
-
-# Find and kill the uvicorn process
-pkill -f "uvicorn meeting_memo_realtime.server:app"
-
-if [ $? -eq 0 ]; then
-    echo "✓ Server stopped successfully."
-else
-    echo "No server process found."
-fi
+cd "$(dirname "$0")"
+exec python3 ./server_control.py stop --https "$@"

@@ -4,7 +4,7 @@ This repository provides a complete, **self‑hosted** meeting assistant capable
 
 ## Key features
 
-- **Realtime audio streaming** – remote clients can stream audio over the network (WebSocket) to an Ubuntu host.  The server performs voice activity detection (VAD), incremental transcription and optionally diarisation as the meeting unfolds.
+- **Realtime audio streaming** – remote clients can stream audio over the network (WebSocket) to a Windows, Linux, or macOS host.  The server performs voice activity detection (VAD), incremental transcription and optionally diarisation as the meeting unfolds.
 - **GPU default, CPU fallback** – if a GPU is detected (e.g. an RTX Ada 8 GB) the server runs Whisper and other models on the GPU.  If no GPU is available, it automatically falls back to CPU with smaller models.
 - **Zero external egress** – all models are loaded from the local `models/` directory and no network calls are made during processing.  You can block outbound traffic on the host for extra assurance.
 - **Structured memo output** – after each meeting the server produces a JSON memo summarising the discussion, including decisions, action items, open questions and next steps.
@@ -29,7 +29,7 @@ meeting_memo_realtime/
 
 ## Installation
 
-1. **Clone the repository** on your Ubuntu server.
+1. **Clone the repository** on your target machine.
 2. **Create a virtual environment** and install dependencies:
 
 ```bash
@@ -38,35 +38,56 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-3. **Prepare the required models** (see `models/README.md`).
+3. **Prepare the required local models** (see `models/README.md`).
 
-     The application supports two ways of loading models:
-
-     - **Default / online-friendly:**
-         - Whisper loads from `guillaumekln/faster-whisper-small`
-         - Diarization loads from `pyannote/speaker-diarization-3.1`
-         - Summarization loads from `meeting_memo_realtime/models/llm/mistral-7b-instruct-q4.gguf`
-
-     - **Fully local / offline:**
-         Set these environment variables in `.env` or `deploy/meetingmemo.env`:
+     RECAP does not download models at runtime. Put the model files in the local `models/` directory or set these environment variables in `.env` or `deploy/meetingmemo.env`:
 
 ```bash
 WHISPER_MODEL_PATH=./meeting_memo_realtime/models/whisper/small
 DIARIZATION_MODEL_PATH=./meeting_memo_realtime/models/diarizer/model
 SUMMARISER_MODEL_PATH=./meeting_memo_realtime/models/llm/mistral-7b-instruct-q4.gguf
-HF_TOKEN=replace-with-your-huggingface-token
 ```
 
      See `models/README.md` for the expected folder structure and exact filenames.
 
-4. (Optional) **Configure your firewall** to deny all outbound connections.  The server does not require internet access once models are downloaded.
+4. (Optional) **Configure your firewall** to deny all outbound connections. The server does not require internet access for normal operation.
 
 ## Running the server
 
-Start the FastAPI server on your Ubuntu machine (GPU optional):
+Start the FastAPI server on your machine (GPU optional):
 
 ```bash
-uvicorn meeting_memo_realtime.server:app --host 0.0.0.0 --port 8000
+python server_control.py start --https
+```
+
+For plain HTTP:
+
+```bash
+python server_control.py start --http --port 8000
+```
+
+Docker users can run the same app cross-platform with:
+
+```bash
+docker compose up --build recap
+```
+
+On NVIDIA GPU hosts, use the GPU override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build recap
+```
+
+Or HTTPS with the optional profile:
+
+```bash
+docker compose --profile https up --build recap-https
+```
+
+GPU plus HTTPS:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile https up --build recap-https
 ```
 
 The server exposes the following endpoints:
@@ -112,11 +133,11 @@ Recommended assets:
 
 | Component | Default setting | Recommended local placement |
 |---|---|---|
-| Whisper ASR | `guillaumekln/faster-whisper-small` | `meeting_memo_realtime/models/whisper/small/` |
-| Diarization | `pyannote/speaker-diarization-3.1` | `meeting_memo_realtime/models/diarizer/model/` |
+| Whisper ASR | `meeting_memo_realtime/models/whisper/small/` | `meeting_memo_realtime/models/whisper/small/` |
+| Diarization | local files/cache | `meeting_memo_realtime/models/diarizer/model/` |
 | LLM memo | `meeting_memo_realtime/models/llm/mistral-7b-instruct-q4.gguf` | same path |
 
-If you keep the default HuggingFace IDs for Whisper and diarization, users need network access and `HF_TOKEN` for pyannote. If you want a fully offline deployment, download the models once and point the environment variables to those local folders.
+If a local model is missing, RECAP reports that feature as unavailable or falls back to a local heuristic where supported. It will not call a third-party model service.
 
 ## Limitations
 

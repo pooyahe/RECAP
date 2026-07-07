@@ -1,4 +1,4 @@
-let mediaRecorder;
+﻿let mediaRecorder;
 let recordedChunks = [];
 let recordedBlob;
 let meetingId = "";
@@ -13,6 +13,96 @@ let selectedMicDeviceId = "";
 
 let recorderMimeType = "";
 const CAPTURE_SYSTEM_PREF_KEY = "meetingmemo.captureSystem";
+const TOOL_LANGUAGE_KEY = "meetingmemo.toolLanguage";
+
+const UI_TEXT = {
+  en: {
+    htmlLang: "en",
+    pageLanguageLabel: "Page language",
+    meetingTitle: "Meeting title",
+    attendees: "Attendees (optional)",
+    transcriptionLanguage: "Transcription language",
+    meetingType: "Meeting type",
+    microphone: "Microphone / input device",
+    recordBothSides: 'For "record both sides", select a virtual mixer output (e.g. Voicemeeter Output).',
+    diarization: "Speaker diarization (experimental)",
+    timestamps: "Include timestamps",
+    captureSystem: "Capture what I hear (tab/system audio)",
+    depsHint: "Requires optional deps + an HF token (see README).",
+    teamsHint: 'To record both sides reliably in desktop Teams, use a virtual mixer (Voicemeeter/VB-CABLE) and then select that virtual device in the microphone dropdown. If you use Teams in the browser, you can also enable "Capture what I hear" and share the Teams tab with audio.',
+    start: "Start Transcribing",
+    stop: "Stop Recording",
+    consent: "I confirm that all meeting participants have been informed and have consented to recording and transcription.",
+    mandatory: "** Mandatory: You must check the consent box before starting transcription.",
+    legal: "** Legal notice (Â§ 201 StGB): The user is legally responsible for obtaining participant consent.",
+    noTraining: "Audio and text data processed by this app are not used to train AI models.",
+    tls: "All data is transmitted using TLS encryption and protected according to current industry standards.",
+    micLevel: "Mic level",
+    uploadLabel: "Or upload an audio file (fallback)",
+    uploadButton: "Transcribe File",
+    uploadHint: "Use this if your browser can't access the microphone.",
+    transcript: "Transcript",
+    transcriptPlaceholder: "Transcript will appear here...",
+    memoButton: "Generate Memo",
+    advanced: "âš™ Advanced",
+    hideAdvanced: "âš™ Hide Advanced",
+    detailLevel: "Detail Level",
+    customPrompt: "Custom Prompt",
+    customPromptPlaceholder: "Enter your custom prompt. Use {transcript} as a placeholder for the meeting transcript.",
+    customPromptHint: "Use {transcript} where the transcript should be inserted. The LLM will follow your instructions to generate the memo.",
+    memoHeading: "RECAP Memo (Markdown)",
+    memoPlaceholder: "Memo will appear here...",
+    exportTxt: "Export .txt",
+    exportTxtTitle: "Download transcript and memo as a text file",
+    screenCaptures: "Screen Captures",
+    footerPrivacy: "Local-first portfolio project: audio is processed by the running app server and is not intentionally stored by the application.",
+    impressum: "Impressum & Compliance",
+    privacy: "DatenschutzerklÃ¤rung",
+  },
+  de: {
+    htmlLang: "de",
+    pageLanguageLabel: "Seitensprache",
+    meetingTitle: "Meeting-Titel",
+    attendees: "Teilnehmende (optional)",
+    transcriptionLanguage: "Transkriptionssprache",
+    meetingType: "Meeting-Typ",
+    microphone: "Mikrofon / EingabegerÃ¤t",
+    recordBothSides: 'FÃ¼r "beide Seiten aufnehmen" einen virtuellen Mixer-Ausgang wÃ¤hlen (z. B. Voicemeeter Output).',
+    diarization: "Sprechererkennung (experimentell)",
+    timestamps: "Zeitstempel einfÃ¼gen",
+    captureSystem: "Audio aufnehmen, das ich hÃ¶re (Tab-/Systemaudio)",
+    depsHint: "Benutzt optionale AbhÃ¤ngigkeiten + HF-Token (siehe README).",
+    teamsHint: "FÃ¼r beide Seiten in Teams Desktop am zuverlÃ¤ssigsten einen virtuellen Mixer (Voicemeeter/VB-CABLE) nutzen und dieses GerÃ¤t im Mikrofon-MenÃ¼ wÃ¤hlen. Bei Teams im Browser kann alternativ Tab-Audio geteilt werden.",
+    start: "Transkription starten",
+    stop: "Aufnahme stoppen",
+    consent: "Ich bestÃ¤tige, dass alle Meeting-Teilnehmenden informiert wurden und der Aufnahme und Transkription zugestimmt haben.",
+    mandatory: "** Pflicht: Vor dem Start muss die Zustimmung bestÃ¤tigt werden.",
+    legal: "** Rechtlicher Hinweis (Â§ 201 StGB): Die nutzende Person ist fÃ¼r die Zustimmung der Teilnehmenden verantwortlich.",
+    noTraining: "Audio- und Textdaten aus dieser App werden nicht zum Training von KI-Modellen verwendet.",
+    tls: "Daten werden per TLS verschlÃ¼sselt Ã¼bertragen und nach gÃ¤ngigen Sicherheitsstandards geschÃ¼tzt.",
+    micLevel: "Mikrofonpegel",
+    uploadLabel: "Oder Audiodatei hochladen (Fallback)",
+    uploadButton: "Datei transkribieren",
+    uploadHint: "Nutzen, wenn der Browser keinen Mikrofonzugriff hat.",
+    transcript: "Transkript",
+    transcriptPlaceholder: "Transkript erscheint hier...",
+    memoButton: "Memo erstellen",
+    advanced: "âš™ Erweitert",
+    hideAdvanced: "âš™ Erweitert ausblenden",
+    detailLevel: "Detailgrad",
+    customPrompt: "Eigener Prompt",
+    customPromptPlaceholder: "Eigenen Prompt eingeben. {transcript} als Platzhalter fÃ¼r das Meeting-Transkript verwenden.",
+    customPromptHint: "{transcript} dort verwenden, wo das Transkript eingefÃ¼gt werden soll. Das LLM folgt diesen Anweisungen fÃ¼r das Memo.",
+    memoHeading: "RECAP Memo (Markdown)",
+    memoPlaceholder: "Memo erscheint hier...",
+    exportTxt: ".txt exportieren",
+    exportTxtTitle: "Transkript und Memo als Textdatei herunterladen",
+    screenCaptures: "Bildschirm-SchnappschÃ¼sse",
+    footerPrivacy: "Lokales Portfolio-Projekt: Audio wird vom laufenden App-Server verarbeitet und von der Anwendung nicht absichtlich gespeichert.",
+    impressum: "Impressum & Compliance",
+    privacy: "DatenschutzerklÃ¤rung",
+  },
+};
 
 // --- Smart Screenshot Capture ---
 let screenshotTimer = null;
@@ -52,10 +142,11 @@ let committedSegments = []; // finalized segments {start,end,text,speaker?} (abs
 let committedSeconds = 0; // absolute time (s) at the start of the uncommitted buffer
 let provisionalText = ""; // latest, not-yet-committed text shown live
 
-const LIVE_TICK_MS = 3000; // how often to transcribe the pending window
-const LIVE_MIN_WINDOW_S = 1.5; // skip ticks with too little new audio
+const LIVE_TICK_MS = 1500; // how often to transcribe the pending window
+const LIVE_MIN_WINDOW_S = 1.0; // skip ticks with too little new audio
 const LIVE_MAX_WINDOW_S = 24; // force a commit to bound per-tick cost during long monologues
 const LIVE_TARGET_SR = 16000; // Whisper operates at 16 kHz; capture there directly
+const LIVE_STABLE_TAIL_S = 1.0; // commit a segment once enough newer audio follows it
 
 const els = {
   startBtn: document.getElementById("startBtn"),
@@ -83,7 +174,107 @@ const els = {
   detailLevel: document.getElementById("detailLevel"),
   customPrompt: document.getElementById("customPrompt"),
   customPromptRow: document.getElementById("customPromptRow"),
+  toolLanguageEn: document.getElementById("toolLanguageEn"),
+  toolLanguageDe: document.getElementById("toolLanguageDe"),
 };
+
+function currentToolLanguage() {
+  const value = localStorage.getItem(TOOL_LANGUAGE_KEY) || "en";
+  return UI_TEXT[value] ? value : "en";
+}
+
+function setElementText(selector, text) {
+  const el = document.querySelector(selector);
+  if (el) el.textContent = text;
+}
+
+function setLabelTextForControl(controlId, text) {
+  const control = document.getElementById(controlId);
+  const label = control ? control.closest("label") : null;
+  if (!label) return;
+  for (const node of label.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+      node.textContent = `\n            ${text}\n            `;
+      return;
+    }
+  }
+}
+
+function applyToolLanguage(lang) {
+  const t = UI_TEXT[lang] || UI_TEXT.en;
+  document.documentElement.lang = t.htmlLang;
+  const languageButtons = document.querySelectorAll("[data-tool-language]");
+  languageButtons.forEach((button) => {
+    const active = button.dataset.toolLanguage === lang;
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+    button.title = t.pageLanguageLabel;
+  });
+
+  setLabelTextForControl("title", t.meetingTitle);
+  setLabelTextForControl("attendees", t.attendees);
+  setLabelTextForControl("languageSelect", t.transcriptionLanguage);
+  setLabelTextForControl("meetingTypeSelect", t.meetingType);
+  setLabelTextForControl("micSelect", t.microphone);
+  setLabelTextForControl("fileInput", t.uploadLabel);
+  setLabelTextForControl("detailLevel", t.detailLevel);
+  setLabelTextForControl("customPrompt", t.customPrompt);
+
+  const hints = document.querySelectorAll(".hint");
+  if (hints[0]) hints[0].textContent = t.recordBothSides;
+  if (hints[1]) hints[1].textContent = t.depsHint;
+  if (hints[2]) hints[2].textContent = t.teamsHint;
+  if (hints[3]) hints[3].textContent = t.uploadHint;
+  if (hints[4]) hints[4].textContent = t.customPromptHint;
+
+  const checkboxLabels = document.querySelectorAll("label.checkbox");
+  if (checkboxLabels[0]) checkboxLabels[0].lastChild.textContent = ` ${t.diarization}`;
+  if (checkboxLabels[1]) checkboxLabels[1].lastChild.textContent = ` ${t.timestamps}`;
+  if (checkboxLabels[2]) checkboxLabels[2].lastChild.textContent = ` ${t.captureSystem}`;
+  const consentSpan = document.querySelector("#consentConfirmed + span");
+  if (consentSpan) consentSpan.textContent = t.consent;
+
+  if (els.startBtn) els.startBtn.textContent = t.start;
+  if (els.stopBtn) els.stopBtn.textContent = t.stop;
+  if (els.uploadBtn) els.uploadBtn.textContent = t.uploadButton;
+  if (els.memoBtn) els.memoBtn.textContent = t.memoButton;
+  if (els.advancedToggle) els.advancedToggle.textContent = t.advanced;
+
+  const notices = document.querySelectorAll(".notice-box p");
+  if (notices[0]) notices[0].textContent = t.mandatory;
+  if (notices[1]) notices[1].textContent = t.legal;
+  if (notices[2]) notices[2].textContent = t.noTraining;
+  if (notices[3]) notices[3].textContent = t.tls;
+
+  const micLabel = document.querySelector("#micLevelRow label");
+  if (micLabel) micLabel.textContent = t.micLevel;
+  const transcriptHeading = document.querySelector(".grid .card:nth-child(1) h2");
+  if (transcriptHeading) transcriptHeading.firstChild.textContent = `${t.transcript} `;
+  if (els.transcript) els.transcript.placeholder = t.transcriptPlaceholder;
+  if (els.customPrompt) els.customPrompt.placeholder = t.customPromptPlaceholder;
+  setElementText(".grid .card:nth-child(2) h2", t.memoHeading);
+  if (els.memo) els.memo.placeholder = t.memoPlaceholder;
+  const exportTxtBtn = document.getElementById("exportTxtBtn");
+  if (exportTxtBtn) {
+    exportTxtBtn.textContent = t.exportTxt;
+    exportTxtBtn.title = t.exportTxtTitle;
+  }
+  const screenHeading = document.querySelector("#screenshotSection h2");
+  const count = document.getElementById("screenshotCount");
+  if (screenHeading && count) {
+    screenHeading.firstChild.textContent = `${t.screenCaptures} `;
+  }
+  const footerParagraphs = document.querySelectorAll("footer.footer p");
+  if (footerParagraphs[0]) footerParagraphs[0].textContent = t.footerPrivacy;
+  const footerLinks = document.querySelectorAll("footer.footer a");
+  if (footerLinks[0]) {
+    footerLinks[0].textContent = t.impressum;
+    footerLinks[0].href = `/impressum?lang=${lang}`;
+  }
+  if (footerLinks[1]) {
+    footerLinks[1].textContent = t.privacy;
+    footerLinks[1].href = `/datenschutz?lang=${lang}`;
+  }
+}
 
 function stopActiveStreams() {
   for (const s of activeStreams) {
@@ -185,6 +376,7 @@ function purgeCapturedAudioData() {
   recordedBlob = undefined;
   recordedChunks = [];
   resetStreamingState();
+  clearCapturedScreenshots();
 
   if (els.player) {
     try {
@@ -392,7 +584,7 @@ async function sendTranscribeRequest(source, { incremental = false } = {}) {
     fd.append("meetingType", els.meetingTypeSelect.value);
   }
 
-  // Send diarize on every call — pipeline is pre-loaded and GPU-accelerated
+  // Send diarize on every call â€” pipeline is pre-loaded and GPU-accelerated
   if (els.diarize && els.diarize.checked) fd.append("diarize", "1");
   if (els.timestamps && els.timestamps.checked) fd.append("includeTimestamps", "1");
   fd.append("mergeTurns", "1");
@@ -436,6 +628,7 @@ async function sendTranscribeRequest(source, { incremental = false } = {}) {
     els.transcript.scrollTop = els.transcript.scrollHeight;
   }
   els.memoBtn.disabled = !newText.trim();
+  enableExportButton();
 
   if (!incremental) {
     if (!newText.trim()) {
@@ -450,21 +643,21 @@ async function sendTranscribeRequest(source, { incremental = false } = {}) {
       const tsEnabled = includeTimestamps ? "timestamps on" : "timestamps off";
       const spkEnabled = includeSpeakers ? "speaker labels on" : "speaker labels off";
       const segCount = Array.isArray(data.segments) ? data.segments.length : 0;
-      setStatus(`Done. Language: ${data.language || "?"} · ${segCount} segment${segCount !== 1 ? "s" : ""} (${tsEnabled}, ${spkEnabled}).`);
+      setStatus(`Done. Language: ${data.language || "?"} Â· ${segCount} segment${segCount !== 1 ? "s" : ""} (${tsEnabled}, ${spkEnabled}).`);
     }
   } else if (newText.trim()) {
     const segCount = Array.isArray(data.segments) ? data.segments.length : 0;
-    setStatus(`● Live · ${segCount} segment${segCount !== 1 ? "s" : ""} transcribed so far...`);
+    setStatus(`â— Live Â· ${segCount} segment${segCount !== 1 ? "s" : ""} transcribed so far...`);
   } else {
     const kb = Math.round(source instanceof Blob ? source.size / 1024 : 0);
-    setStatus(`● Live · ${kb} KB recorded — listening for speech...`);
+    setStatus(`â— Live Â· ${kb} KB recorded â€” listening for speech...`);
   }
 
   return data;
 }
 
 async function transcribeWindowBlob(blob) {
-  // Transcribe ONLY the pending audio window. No diarization here — speaker
+  // Transcribe ONLY the pending audio window. No diarization here â€” speaker
   // labels are added once at the end via /api/diarize, which avoids running the
   // expensive pyannote pipeline over the whole growing buffer on every tick.
   const fd = new FormData();
@@ -540,6 +733,15 @@ async function liveTranscribeTick(opts = {}) {
     } else if (segs.length >= 2) {
       commitCount = segs.length - 1;
       cutSeconds = Number(segs[commitCount - 1].end) || 0;
+    } else if (segs.length === 1) {
+      const onlyEnd = Number(segs[0].end) || 0;
+      if (onlyEnd > 0 && windowSeconds - onlyEnd >= LIVE_STABLE_TAIL_S) {
+        commitCount = 1;
+        cutSeconds = onlyEnd;
+      } else {
+        commitCount = 0;
+        cutSeconds = 0;
+      }
     } else {
       commitCount = 0;
       cutSeconds = 0;
@@ -572,10 +774,11 @@ async function liveTranscribeTick(opts = {}) {
 
     const liveCount = committedSegments.length + (provisionalText ? 1 : 0);
     if (!finalFlush) {
-      setStatus(`● Live · ${liveCount} segment${liveCount !== 1 ? "s" : ""} transcribed...`);
+      setStatus(`â— Live Â· ${liveCount} segment${liveCount !== 1 ? "s" : ""} transcribed...`);
     }
-  } catch {
-    // Transient failure — keep recording; the final flush will retry the tail.
+  } catch (err) {
+    // Transient failure â€” keep recording; the final flush will retry the tail.
+    if (finalFlush) throw err;
   } finally {
     liveTranscribeInFlight = false;
   }
@@ -729,7 +932,7 @@ async function refreshAudioInputs() {
   for (const d of inputs) {
     const opt = document.createElement("option");
     opt.value = d.deviceId;
-    opt.textContent = d.label || `Microphone (${d.deviceId.slice(0, 6)}…)`;
+    opt.textContent = d.label || `Microphone (${d.deviceId.slice(0, 6)}â€¦)`;
     els.micSelect.appendChild(opt);
   }
 
@@ -752,8 +955,8 @@ async function loadMeetingTypes() {
     const data = await resp.json();
     const types = data.meeting_types || [];
     
-    // Get current language selection to show appropriate names
-    const currentLang = els.languageSelect ? els.languageSelect.value : "";
+    // Get current UI language selection to show appropriate names
+    const currentLang = currentToolLanguage();
     const isGerman = currentLang === "de";
     
     els.meetingTypeSelect.innerHTML = "";
@@ -774,11 +977,8 @@ async function loadMeetingTypes() {
 }
 
 function updateMeetingTypeNames() {
-  // Update meeting type dropdown based on selected language
-  if (!els.meetingTypeSelect || !els.languageSelect) return;
-  
-  const currentLang = els.languageSelect.value;
-  const isGerman = currentLang === "de";
+  // Update meeting type dropdown based on selected UI language
+  if (!els.meetingTypeSelect) return;
   const currentValue = els.meetingTypeSelect.value;
   
   // Re-fetch and update labels (we could cache this too)
@@ -792,7 +992,7 @@ function updateMeetingTypeNames() {
 async function startRecording() {
   if (els.consentConfirmed && !els.consentConfirmed.checked) {
     syncStartButtonState();
-    setStatus("Bitte bestätigen Sie vor dem Start, dass die Zustimmung aller Gesprächsteilnehmer vorliegt.");
+    setStatus("Bitte bestÃ¤tigen Sie vor dem Start, dass die Zustimmung aller GesprÃ¤chsteilnehmer vorliegt.");
     return;
   }
 
@@ -950,7 +1150,7 @@ async function startRecording() {
 
     const wantDiarize = !!(els.diarize && els.diarize.checked);
     try {
-      // Flush only the small remaining (uncommitted) tail — NOT the whole
+      // Flush only the small remaining (uncommitted) tail â€” NOT the whole
       // meeting. The bulk of the transcript was already committed live, so this
       // returns almost immediately instead of taking minutes.
       setStatus("Finalizing transcript...");
@@ -976,7 +1176,7 @@ async function startRecording() {
         );
       } else {
         setStatus(
-          `Done. Language: ${lastDetectedLanguage || "?"} · ${committedSegments.length} segment` +
+          `Done. Language: ${lastDetectedLanguage || "?"} Â· ${committedSegments.length} segment` +
             `${committedSegments.length !== 1 ? "s" : ""}.`
         );
       }
@@ -1133,94 +1333,62 @@ async function generateMemo() {
   enableExportButton();
 }
 
-// --- Confluence Export ---
-const CONFLUENCE_TOKEN_KEY = "meetingmemo.confluenceToken";
-const CONFLUENCE_SPACE_KEY = "meetingmemo.confluenceSpace";
-const CONFLUENCE_PARENT_KEY = "meetingmemo.confluenceParentId";
-
-function getConfluenceEls() {
-  return {
-    exportBtn: document.getElementById("exportConfluenceBtn"),
-    configPanel: document.getElementById("confluenceConfig"),
-    spaceInput: document.getElementById("confluenceSpace"),
-    parentInput: document.getElementById("confluenceParentId"),
-    publishBtn: document.getElementById("confluencePublishBtn"),
-    cancelBtn: document.getElementById("confluenceCancelBtn"),
-  };
+function clearCapturedScreenshots() {
+  capturedScreenshots = [];
+  lastScreenshotFingerprint = "";
+  screenshotStableCount = 0;
+  const gallery = document.getElementById("screenshotGallery");
+  const section = document.getElementById("screenshotSection");
+  const countEl = document.getElementById("screenshotCount");
+  if (gallery) gallery.textContent = "";
+  if (countEl) countEl.textContent = "0";
+  if (section) section.style.display = "none";
 }
-
 function enableExportButton() {
-  const c = getConfluenceEls();
-  if (c.exportBtn) c.exportBtn.disabled = !(els.memo && els.memo.value.trim());
+  const exportBtn = document.getElementById("exportTxtBtn");
+  const hasMemo = !!(els.memo && els.memo.value.trim());
+  const hasTranscript = !!(els.transcript && els.transcript.value.trim());
+  if (exportBtn) exportBtn.disabled = !(hasMemo || hasTranscript);
 }
 
-(function initConfluenceExport() {
-  const c = getConfluenceEls();
-  if (!c.exportBtn) return;
-
-  // Restore saved settings
-  if (c.spaceInput) c.spaceInput.value = localStorage.getItem(CONFLUENCE_SPACE_KEY) || "";
-  if (c.parentInput) c.parentInput.value = localStorage.getItem(CONFLUENCE_PARENT_KEY) || "";
-
-  c.exportBtn.addEventListener("click", () => {
-    if (c.configPanel) c.configPanel.style.display = c.configPanel.style.display === "none" ? "block" : "none";
-  });
-
-  if (c.cancelBtn) c.cancelBtn.addEventListener("click", () => {
-    if (c.configPanel) c.configPanel.style.display = "none";
-  });
-
-  // Save settings on change
-  if (c.spaceInput) c.spaceInput.addEventListener("change", () => localStorage.setItem(CONFLUENCE_SPACE_KEY, c.spaceInput.value));
-  if (c.parentInput) c.parentInput.addEventListener("change", () => localStorage.setItem(CONFLUENCE_PARENT_KEY, c.parentInput.value));
-
-  if (c.publishBtn) {
-    c.publishBtn.addEventListener("click", async () => {
-      const space = (c.spaceInput && c.spaceInput.value || "").trim();
-      if (!space) { setStatus("Please enter a Confluence space key."); return; }
-      let token = localStorage.getItem(CONFLUENCE_TOKEN_KEY) || "";
-      if (!token) {
-        token = prompt("Enter your Confluence Personal Access Token (PAT):");
-        if (!token) return;
-        localStorage.setItem(CONFLUENCE_TOKEN_KEY, token);
-      }
-      const parentId = (c.parentInput && c.parentInput.value || "").trim();
-      localStorage.setItem(CONFLUENCE_SPACE_KEY, space);
-      localStorage.setItem(CONFLUENCE_PARENT_KEY, parentId);
-
-      setStatus("Publishing to Confluence...");
-      c.publishBtn.disabled = true;
-      try {
-        const payload = {
-          title: (els.title.value || "Meeting Memo") + " – " + new Date().toISOString().slice(0, 10),
-          space_key: space,
-          transcript: els.transcript.value || "",
-          memo_markdown: els.memo.value || "",
-          parent_id: parentId,
-          confluence_token: token,
-          screenshots: capturedScreenshots.map(s => s.dataUrl),
-        };
-        const resp = await fetch("/api/export/confluence", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const data = await safeReadJson(resp);
-        if (!resp.ok) {
-          if (resp.status === 401) localStorage.removeItem(CONFLUENCE_TOKEN_KEY);
-          throw new Error((data && (data.detail || data.message)) || `HTTP ${resp.status}`);
-        }
-        setStatus(`Published to Confluence! Page ID: ${data.page_id}`);
-        if (data.url) window.open(data.url, "_blank");
-        if (c.configPanel) c.configPanel.style.display = "none";
-      } catch (e) {
-        setStatus(`Confluence export failed: ${e.message || e}`);
-      } finally {
-        c.publishBtn.disabled = false;
-      }
-    });
+function downloadTextExport() {
+  const title = (els.title && els.title.value ? els.title.value : "Meeting Memo").trim();
+  const transcript = (els.transcript && els.transcript.value ? els.transcript.value : "").trim();
+  const memo = (els.memo && els.memo.value ? els.memo.value : "").trim();
+  if (!transcript && !memo) {
+    setStatus("Nothing to export yet. Generate a transcript or memo first.");
+    return;
   }
-})();
+
+  const exportedAt = new Date().toISOString();
+  const body = [
+    title,
+    `Exported: ${exportedAt}`,
+    "",
+    "=== Memo ===",
+    memo || "No memo generated.",
+    "",
+    "=== Transcript ===",
+    transcript || "No transcript available.",
+    "",
+    "Source: RECAP portfolio project by Dr. Pouya Hedayati",
+  ].join("\n");
+
+  const blob = new Blob([body], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const safeTitle = title.replace(/[^a-z0-9_-]+/gi, "_").replace(/^_+|_+$/g, "") || "meeting_memo";
+  link.href = url;
+  link.download = `${safeTitle}_${exportedAt.slice(0, 10)}.txt`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  setStatus("Exported .txt file.");
+}
+
+const exportTxtBtn = document.getElementById("exportTxtBtn");
+if (exportTxtBtn) exportTxtBtn.addEventListener("click", downloadTextExport);
 
 // --- Smart Screenshot Capture ---
 function startScreenshotCapture(displayStream) {
@@ -1332,7 +1500,8 @@ let _promptPresets = {};
     const panel = els.advancedOptions;
     const visible = panel.style.display !== "none";
     panel.style.display = visible ? "none" : "block";
-    els.advancedToggle.textContent = visible ? "⚙ Advanced" : "⚙ Hide Advanced";
+    const t = UI_TEXT[currentToolLanguage()] || UI_TEXT.en;
+    els.advancedToggle.textContent = visible ? t.advanced : t.hideAdvanced;
   });
 
   const savedLevel = localStorage.getItem(DETAIL_LEVEL_KEY);
@@ -1391,8 +1560,19 @@ if (els.languageSelect) {
   els.languageSelect.addEventListener("change", updateMeetingTypeNames);
 }
 
+const savedToolLanguage = localStorage.getItem(TOOL_LANGUAGE_KEY) || "en";
+applyToolLanguage(UI_TEXT[savedToolLanguage] ? savedToolLanguage : "en");
+document.querySelectorAll("[data-tool-language]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const lang = button.dataset.toolLanguage || "en";
+    localStorage.setItem(TOOL_LANGUAGE_KEY, UI_TEXT[lang] ? lang : "en");
+    applyToolLanguage(currentToolLanguage());
+    updateMeetingTypeNames();
+  });
+});
+
 if (els.captureSystem) {
-  // Default OFF — opt-in for system/tab audio only.
+  // Default OFF â€” opt-in for system/tab audio only.
   // Defaulting ON caused the screen-share popup on every click, blocking recording on Linux.
   // If old session stored "1" (was default-on), reset to "0" once so users aren't stuck.
   const saved = localStorage.getItem(CAPTURE_SYSTEM_PREF_KEY);
@@ -1434,7 +1614,7 @@ loadMeetingTypes().catch(() => {
       } else {
         indicator.classList.add("load-red");
         indicator.innerHTML = "&#9679; High load (" + active + ")";
-        indicator.title = active + " active transcriptions — expect slower responses";
+        indicator.title = active + " active transcriptions â€” expect slower responses";
       }
     } catch (_) {
       /* leave current indicator state as-is */
@@ -1451,3 +1631,4 @@ refreshAudioInputs().catch(() => {
 });
 
 syncStartButtonState();
+

@@ -52,26 +52,43 @@ class WhisperTranscriber:
             raise ModelNotAvailableError(
                 "`faster-whisper` is not installed. Please install it to use Whisper transcription."
             )
+        requested_device = device
         # Determine device and compute type if not specified
-        if device is None:
+        if requested_device is None:
             # Use CUDA if available; fallback to CPU
             device = "cuda" if self._cuda_is_available() else "cpu"
         if compute_type is None:
             # float16 for GPU, int8 for CPU to save memory
             compute_type = "float16" if device == "cuda" else "int8"
         self.model_path = model_path
-        # Check if model_path is a local path (not a HuggingFace model ID)
-        if "/" in model_path and not model_path.count("/") == 1:
-            # Looks like a local path, verify it exists
-            if not os.path.isfile(model_path) and not os.path.isdir(model_path):
-                raise ModelNotAvailableError(
-                    f"Whisper model file or directory not found at: {model_path}. Please download it into the models directory."
-                )
-        # Initialise the Whisper model (supports both local paths and HuggingFace IDs)
+        if not os.path.isfile(model_path) and not os.path.isdir(model_path):
+            raise ModelNotAvailableError(
+                f"Whisper model file or directory not found at: {model_path}. "
+                "RECAP is local-only and will not download models at runtime."
+            )
+        # Initialise Whisper from local model files only.
+        # CUDA can be present but unusable if the host driver/container CUDA stack is
+        # mismatched. In that case, keep ASR available by falling back to CPU.
         try:
             self.model = WhisperModel(model_path, device=device, compute_type=compute_type)
         except Exception as e:
-            raise ModelNotAvailableError(f"Could not load Whisper model '{model_path}': {e}")
+            if requested_device is None and device == "cuda":
+                print(
+                    f"[WHISPER] CUDA load failed ({type(e).__name__}: {e}); falling back to CPU int8.",
+                    flush=True,
+                )
+                try:
+                    self.model = WhisperModel(model_path, device="cpu", compute_type="int8")
+                    device = "cpu"
+                    compute_type = "int8"
+                except Exception as cpu_error:
+                    raise ModelNotAvailableError(
+                        f"Could not load Whisper model '{model_path}' on CUDA ({e}) or CPU ({cpu_error})"
+                    )
+            else:
+                raise ModelNotAvailableError(f"Could not load Whisper model '{model_path}': {e}")
+        self.device = device
+        self.compute_type = compute_type
 
     @staticmethod
     def _cuda_is_available() -> bool:

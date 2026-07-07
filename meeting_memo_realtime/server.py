@@ -1,4 +1,4 @@
-"""FastAPI server for the realtime meeting memo assistant.
+﻿"""FastAPI server for the realtime meeting memo assistant.
 
 This server exposes endpoints for processing single audio files and for
 streaming audio in realtime.  It uses local models for ASR,
@@ -33,7 +33,7 @@ from .diarizer_pyannote import Diarizer, NoDiarizationModel
 from .summarizer_llm import Summarizer, NoSummarizationModel
 
 
-app = FastAPI(title="RECAP – Real-time Extraction of Conversation And Points")
+app = FastAPI(title="RECAP â€“ Real-time Extraction of Conversation And Points")
 
 # Setup static files and templates
 ROOT = Path(__file__).resolve().parent
@@ -79,21 +79,14 @@ def _get_active() -> int:
 
 # Configuration: set paths to your local models here.  You can also set
 # these as environment variables for flexibility.
-WHISPER_MODEL_PATH = os.getenv("WHISPER_MODEL_PATH", "guillaumekln/faster-whisper-small")
-DIARIZATION_MODEL_PATH = os.getenv("DIARIZATION_MODEL_PATH", "pyannote/speaker-diarization-3.1")
+WHISPER_MODEL_PATH = os.getenv("WHISPER_MODEL_PATH", str(ROOT / "models" / "whisper" / "small"))
+DIARIZATION_MODEL_PATH = os.getenv("DIARIZATION_MODEL_PATH", str(ROOT / "models" / "diarizer" / "model"))
 SUMMARISER_MODEL_PATH = os.getenv(
     "SUMMARISER_MODEL_PATH",
     # Resolve relative to this package so the path is correct regardless of the
     # process working directory (avoids CWD-dependent path mismatches).
     str(ROOT / "models" / "llm" / "mistral-7b-instruct-q4.gguf"),
 )
-
-# Verify TLS certificates when talking to Confluence.  Defaults to on; set
-# CONFLUENCE_VERIFY_SSL=false only for internal hosts with self-signed certs.
-CONFLUENCE_VERIFY_SSL = os.getenv("CONFLUENCE_VERIFY_SSL", "true").strip().lower() not in {
-    "0", "false", "no", "off",
-}
-
 
 def _format_time(seconds: float | int | None) -> str:
     if seconds is None:
@@ -278,9 +271,9 @@ def get_meeting_types():
         {"id": "planning",     "name_en": "Planning / Sprint",      "name_de": "Planung / Sprint"},
         {"id": "review",       "name_en": "Review / Retrospective", "name_de": "Review / Retrospektive"},
         {"id": "interview",    "name_en": "Interview",              "name_de": "Interview"},
-        {"id": "presentation", "name_en": "Presentation",           "name_de": "Präsentation"},
+        {"id": "presentation", "name_en": "Presentation",           "name_de": "PrÃ¤sentation"},
         {"id": "training",     "name_en": "Training Session",       "name_de": "Schulung"},
-        {"id": "1on1",         "name_en": "1-on-1 Meeting",         "name_de": "Einzelgespräch"},
+        {"id": "1on1",         "name_en": "1-on-1 Meeting",         "name_de": "EinzelgesprÃ¤ch"},
     ]
     # Also include value/label for backwards compat
     for t in types:
@@ -340,10 +333,21 @@ async def _do_transcribe(
     # Handle language parameter - if empty or "auto", let Whisper detect it
     whisper_language = None if (not language or language == "" or language == "auto") else language
     
-    async with _GPU_SEMAPHORE:
-        transcription = await asyncio.to_thread(
-            transcriber_instance.transcribe_bytes, audio_bytes, language=whisper_language
+    try:
+        async with _GPU_SEMAPHORE:
+            transcription = await asyncio.to_thread(
+                transcriber_instance.transcribe_bytes, audio_bytes, language=whisper_language
+            )
+    except Exception as exc:
+        import traceback
+
+        traceback.print_exc()
+        print(
+            f"[TRANSCRIBE] FAILED upload={upload_kb}KB format={audio_format} "
+            f"{type(exc).__name__}: {exc}",
+            flush=True,
         )
+        raise HTTPException(status_code=500, detail=f"Transcription failed: {exc}") from exc
     
     # Diagnostics: log what we received and decoded
     transcript_text = transcription.get("text", "").strip()
@@ -543,7 +547,7 @@ async def generate_memo(
     if not transcript_text:
         raise HTTPException(status_code=422, detail="Provide either 'audio' or non-empty 'transcript'.")
 
-    # Summarise (blocking LLM call – run in thread pool to avoid blocking event loop)
+    # Summarise (blocking LLM call â€“ run in thread pool to avoid blocking event loop)
     summariser_instance = get_summarizer()
     custom_prompt_str = (customPrompt or "").strip() or None
     async with _GPU_SEMAPHORE:
@@ -567,179 +571,6 @@ async def generate_memo(
         memo["memoMarkdown"] = memo_to_markdown(memo)
 
     return JSONResponse(content=memo)
-
-
-@app.post("/api/export/confluence")
-async def export_to_confluence(
-    request: Request,
-) -> JSONResponse:
-    """Export the meeting transcript and memo to a Confluence page.
-
-    Expects JSON body with:
-        - title: Page title
-        - space_key: Confluence space key
-        - transcript: The transcript text
-        - memo_markdown: The generated memo in Markdown
-        - parent_id: (optional) Parent page ID
-        - confluence_token: User's Confluence PAT
-        - screenshots: (optional) list of base64-encoded screenshot images
-    """
-    import httpx
-
-    body = await request.json()
-    title = body.get("title", "Meeting Memo")
-    space_key = body.get("space_key", "").strip()
-    transcript = body.get("transcript", "").strip()
-    memo_markdown = body.get("memo_markdown", "").strip()
-    parent_id = body.get("parent_id", "").strip()
-    confluence_token = body.get("confluence_token", "").strip()
-    screenshots = body.get("screenshots", []) or []
-
-    if not space_key:
-        raise HTTPException(status_code=422, detail="Confluence space key is required.")
-    if not confluence_token:
-        raise HTTPException(status_code=422, detail="Confluence PAT is required.")
-    if not transcript and not memo_markdown:
-        raise HTTPException(status_code=422, detail="Nothing to export – provide transcript or memo.")
-
-    CONFLUENCE_BASE = os.getenv("CONFLUENCE_BASE_URL", "https://confluence.cc.bmwgroup.net")
-
-    def _markdown_to_confluence_storage(md: str) -> str:
-        """Minimal Markdown → Confluence Storage Format converter."""
-        import re as _re
-        lines = md.split("\n")
-        html_parts: list[str] = []
-        in_list = False
-        for line in lines:
-            stripped = line.strip()
-            if stripped.startswith("# "):
-                if in_list:
-                    html_parts.append("</ul>")
-                    in_list = False
-                html_parts.append(f"<h1>{stripped[2:]}</h1>")
-            elif stripped.startswith("## "):
-                if in_list:
-                    html_parts.append("</ul>")
-                    in_list = False
-                html_parts.append(f"<h2>{stripped[3:]}</h2>")
-            elif stripped.startswith("### "):
-                if in_list:
-                    html_parts.append("</ul>")
-                    in_list = False
-                html_parts.append(f"<h3>{stripped[4:]}</h3>")
-            elif stripped.startswith("- ") or stripped.startswith("* "):
-                if not in_list:
-                    html_parts.append("<ul>")
-                    in_list = True
-                item = stripped[2:]
-                item = _re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", item)
-                html_parts.append(f"<li>{item}</li>")
-            elif stripped == "":
-                if in_list:
-                    html_parts.append("</ul>")
-                    in_list = False
-            else:
-                if in_list:
-                    html_parts.append("</ul>")
-                    in_list = False
-                text = _re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", stripped)
-                html_parts.append(f"<p>{text}</p>")
-        if in_list:
-            html_parts.append("</ul>")
-        return "\n".join(html_parts)
-
-    def _build_confluence_page_body(transcript_text: str, memo_md: str, screenshot_filenames: list[str]) -> str:
-        memo_html = _markdown_to_confluence_storage(memo_md) if memo_md else "<p><em>No memo generated.</em></p>"
-        transcript_html = "<ac:structured-macro ac:name=\"expand\"><ac:parameter ac:name=\"title\">Full Transcript</ac:parameter><ac:rich-text-body><pre>" + transcript_text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</pre></ac:rich-text-body></ac:structured-macro>"
-        screenshots_html = ""
-        if screenshot_filenames:
-            imgs = "".join(f'<ac:image><ri:attachment ri:filename="{fn}" /></ac:image>' for fn in screenshot_filenames)
-            screenshots_html = f"<h2>Screen Captures</h2>{imgs}"
-        return f"{memo_html}\n{transcript_html}\n{screenshots_html}"
-
-    async def _create_confluence_page(base_url: str, space: str, page_title: str, body_storage: str, parent: str | None, token: str) -> dict:
-        headers = {
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-        }
-        payload: dict = {
-            "type": "page",
-            "title": page_title,
-            "space": {"key": space},
-            "body": {
-                "storage": {
-                    "value": body_storage,
-                    "representation": "storage",
-                }
-            },
-        }
-        if parent:
-            payload["ancestors"] = [{"id": parent}]
-        api_url = f"{base_url}/rest/api/content"
-        async with httpx.AsyncClient(verify=CONFLUENCE_VERIFY_SSL, timeout=30) as client:
-            resp = await client.post(api_url, json=payload, headers=headers)
-        if resp.status_code == 401:
-            return {"error": "Authentication failed (HTTP 401). Your PAT may have expired — regenerate it in Confluence.", "status": 401}
-        if resp.status_code >= 400:
-            return {"error": f"Confluence API returned HTTP {resp.status_code}: {resp.text[:500]}", "status": resp.status_code}
-        return resp.json()
-
-    async def _attach_screenshots_to_page(base_url: str, page_id: str, screenshots_b64: list, token: str) -> list[str]:
-        import base64
-        filenames: list[str] = []
-        headers = {"Authorization": f"Bearer {token}", "X-Atlassian-Token": "nocheck"}
-        api_url = f"{base_url}/rest/api/content/{page_id}/child/attachment"
-        async with httpx.AsyncClient(verify=CONFLUENCE_VERIFY_SSL, timeout=60) as client:
-            for idx, b64 in enumerate(screenshots_b64):
-                img_bytes = base64.b64decode(b64.split(",")[-1] if "," in b64 else b64)
-                fname = f"screenshot_{idx+1}.png"
-                files = {"file": (fname, img_bytes, "image/png")}
-                resp = await client.post(api_url, headers=headers, files=files)
-                if resp.status_code < 300:
-                    filenames.append(fname)
-        return filenames
-
-    try:
-        # If we have screenshots, first create page without them, then attach + update
-        screenshot_filenames: list[str] = []
-        initial_body = _build_confluence_page_body(transcript, memo_markdown, [])
-        result = await _create_confluence_page(CONFLUENCE_BASE, space_key, title, initial_body, parent_id or None, confluence_token)
-        if "error" in result:
-            status_code = result.get("status", 502)
-            if status_code == 401:
-                raise HTTPException(status_code=401, detail=result["error"])
-            raise HTTPException(status_code=502, detail=result["error"])
-
-        page_id = result.get("id", "")
-        page_url = f"{CONFLUENCE_BASE}/pages/viewpage.action?pageId={page_id}" if page_id else ""
-
-        # Attach screenshots and update page body
-        if screenshots and page_id:
-            screenshot_filenames = await _attach_screenshots_to_page(CONFLUENCE_BASE, page_id, screenshots, confluence_token)
-            if screenshot_filenames:
-                updated_body = _build_confluence_page_body(transcript, memo_markdown, screenshot_filenames)
-                headers = {"Authorization": f"Bearer {confluence_token}", "Content-Type": "application/json"}
-                update_payload = {
-                    "id": page_id,
-                    "type": "page",
-                    "title": title,
-                    "space": {"key": space_key},
-                    "body": {"storage": {"value": updated_body, "representation": "storage"}},
-                    "version": {"number": 2},
-                }
-                async with httpx.AsyncClient(verify=CONFLUENCE_VERIFY_SSL, timeout=30) as client:
-                    await client.put(f"{CONFLUENCE_BASE}/rest/api/content/{page_id}", json=update_payload, headers=headers)
-
-        return JSONResponse(content={
-            "ok": True,
-            "page_id": page_id,
-            "url": page_url,
-            "screenshots_attached": len(screenshot_filenames),
-        })
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Confluence export failed: {e}")
 
 
 @app.post("/process/file")
@@ -789,9 +620,9 @@ async def stream_start() -> JSONResponse:
 async def stream_chunk(session_id: str, chunk: Dict[str, Any]) -> JSONResponse:
     """Receive an audio chunk for a streaming session.
 
-    The `chunk` body should be a JSON object with a base64‑encoded
+    The `chunk` body should be a JSON object with a base64â€‘encoded
     ``audio`` field.  This endpoint is currently a stub and returns
-    a not‑implemented message.
+    a notâ€‘implemented message.
     """
     # You would decode the base64 audio and append it to a buffer for the
     # given session.  For now we simply return a stub.
@@ -816,3 +647,4 @@ async def stream_finish(session_id: str) -> JSONResponse:
     placeholder message.
     """
     return JSONResponse(content={"detail": "Streaming finish not implemented in this demo."})
+

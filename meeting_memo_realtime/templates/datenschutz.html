@@ -1,95 +1,158 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Datenschutzerklärung - RECAP</title>
-    <link rel="stylesheet" href="/static/style.css" />
+    <title>Privacy Policy / Datenschutzerklärung - RECAP</title>
+    <link rel="stylesheet" href="/static/style.css?v=4" />
   </head>
   <body>
     <main class="container legal-page">
       <header class="header">
-        <h1>Datenschutzerklärung</h1>
-        <p class="sub">Informationen zur Verarbeitung personenbezogener Daten im RECAP-Tool.</p>
+        <div class="header-title-row">
+          <h1>RECAP</h1>
+          <div class="tool-language-buttons" aria-label="Page language">
+            <button class="language-button" type="button" data-tool-language="en" aria-pressed="true">
+              <span class="flag flag-uk" aria-hidden="true"></span>
+              EN
+            </button>
+            <button class="language-button" type="button" data-tool-language="de" aria-pressed="false">
+              <span class="flag flag-de" aria-hidden="true"></span>
+              DE
+            </button>
+          </div>
+        </div>
       </header>
 
-      <section class="card legal-card">
-        <h2>1) Verantwortlicher</h2>
-        <p><strong>Verantwortliche Stelle:</strong> [FIRMA / ORGANISATION EINTRAGEN]</p>
-        <p><strong>Kontakt:</strong> [E-MAIL], [TELEFON], [ANSCHRIFT]</p>
-      </section>
-
-      <section class="card legal-card">
-        <h2>2) Zweck und Rechtsgrundlage</h2>
+      <section class="card legal-card" data-legal-language="en">
+        <h2>Privacy Policy</h2>
+        <h3>1. Project Context</h3>
+        <p><strong>Project author / maintainer:</strong> Dr. Pouya Hedayati</p>
         <p>
-          Das Tool verarbeitet Audiodaten zur Transkription und zur Erstellung von Meeting-Memos.
-          Vor Start ist die Einwilligung aller Teilnehmenden erforderlich.
+          RECAP is an open-source portfolio project. Anyone who runs, hosts, or modifies the software is
+          responsible for that specific use and must provide their own privacy information if personal data is
+          processed.
+        </p>
+
+        <h3>2. Purpose of Processing</h3>
+        <p>
+          The app processes meeting audio to create transcripts and meeting notes. Processing starts only when
+          the user starts recording or uploads an audio file.
         </p>
         <p>
-          Das Tool wird ausschließlich innerhalb des BMW-Netzwerks bereitgestellt und ist nicht öffentlich über das Internet erreichbar.
-          Der Server befindet sich an einem BMW-Standort in München, Deutschland.
+          Before recording or transcribing a conversation, all affected participants must be informed and, where
+          required, must consent.
         </p>
-        <p><strong>Rechtsgrundlage:</strong> Einwilligung und/oder berechtigtes Interesse gemäß internem Rechtskonzept.</p>
-      </section>
 
-      <section class="card legal-card">
-        <h2>3) Kategorien verarbeiteter Daten</h2>
+        <h3>3. Data Processed</h3>
         <ul>
-          <li>Audioinhalte aus Meetings</li>
-          <li>Transkripte und daraus erzeugte Zusammenfassungen</li>
-          <li>Technische Metadaten (z. B. Zeitstempel, Status-/Fehlerlogs)</li>
+          <li>Audio from microphone, uploaded file, or optional tab/screen audio capture</li>
+          <li>Transcripts and generated meeting notes</li>
+          <li>Optional screen captures if tab/screen capture was enabled</li>
+          <li>Technical status and error logs from the locally running server</li>
         </ul>
+
+        <h3>4. Storage and Deletion</h3>
+        <p>
+          According to the current implementation, RECAP does not intentionally store audio recordings
+          permanently on the server. Audio data is kept in browser memory during recording and sent to the
+          running app server for transcription. The server processes the audio in memory.
+        </p>
+        <p>
+          When recording is stopped or finalized, browser-held audio objects are cleared and generated Blob URLs
+          are revoked. Transcript and memo text remain visible until the page is closed, reloaded, or replaced by
+          the user.
+        </p>
+        <p>
+          If screen captures are used, screenshots are held in browser memory as Data URLs and shown in the
+          gallery. They are cleared when the recording is finalized. The .txt export does not include screenshots.
+        </p>
+
+        <h3>5. Export, AI Models, and Training</h3>
+        <p>
+          Export happens locally in the browser as a .txt file containing the memo and transcript. There is no
+          automatic upload to external services. This application does not use audio or text data to train AI
+          models.
+        </p>
+
+        <h3>6. Important Notice</h3>
+        <p>
+          This policy describes the technical project implementation and is not legal advice. Productive,
+          organizational, or public use requires a separate legal and privacy review.
+        </p>
+
+        <footer class="footer">
+          <p><a href="/">Back to app</a></p>
+          <p><a href="/impressum?lang=en">Legal Notice</a></p>
+        </footer>
       </section>
 
-      <section class="card legal-card">
-        <h2>4) Technische und organisatorische Maßnahmen (TOMs)</h2>
+      <section class="card legal-card" data-legal-language="de" hidden>
+        <h2>Datenschutzerklärung</h2>
+        <h3>1. Projektkontext</h3>
+        <p><strong>Projektverantwortlicher / Autor:</strong> Dr. Pouya Hedayati</p>
+        <p>
+          RECAP ist ein Open-Source-Portfolio-Projekt. Wer die Software selbst ausführt, hostet oder
+          verändert, wird für diese konkrete Nutzung selbst verantwortlich und muss eigene Datenschutzhinweise
+          bereitstellen, wenn personenbezogene Daten verarbeitet werden.
+        </p>
+
+        <h3>2. Zweck der Verarbeitung</h3>
+        <p>
+          Die Anwendung verarbeitet Meeting-Audio, um Transkripte und Meeting-Memos zu erzeugen. Die
+          Verarbeitung erfolgt nur, wenn die nutzende Person eine Aufnahme startet oder eine Audiodatei hochlädt.
+        </p>
+        <p>
+          Vor einer Aufnahme oder Transkription müssen alle betroffenen Teilnehmenden informiert werden und,
+          soweit erforderlich, einwilligen.
+        </p>
+
+        <h3>3. Verarbeitete Daten</h3>
         <ul>
-          <li>TLS-gesicherte Übertragung (HTTPS)</li>
-          <li>Zugriffsbeschränkung auf autorisierte Nutzer/Schnittstellen</li>
-          <li>Server-Härtung und abgesicherter Dienstbetrieb</li>
-          <li>Datenminimierung und kurze Verarbeitungsdauer der Audiodaten</li>
+          <li>Audio aus Mikrofon-, Datei- oder optionaler Tab-/Bildschirmfreigabe</li>
+          <li>Transkripte und daraus erzeugte Meeting-Memos</li>
+          <li>Optionale Bildschirm-Schnappschüsse, wenn die Bildschirm-/Tab-Erfassung aktiviert wurde</li>
+          <li>Technische Status- und Fehlerlogs des lokal laufenden Servers</li>
         </ul>
-      </section>
 
-      <section class="card legal-card">
-        <h2>5) Speicherdauer und Löschung</h2>
+        <h3>4. Speicherung und Löschung</h3>
         <p>
-          Roh-Audiodaten werden in dieser Anwendung nur zur unmittelbaren Verarbeitung genutzt und nicht dauerhaft gespeichert.
-          Sofern Transkripte/Memos gespeichert werden, sind projektbezogene Löschfristen verbindlich umzusetzen.
+          Nach aktueller Implementierung speichert RECAP Audioaufnahmen nicht absichtlich dauerhaft auf dem
+          Server. Audiodaten werden im Browser während der Aufnahme im Arbeitsspeicher gehalten und für die
+          Transkription als Request an den laufenden App-Server gesendet. Der Server verarbeitet die Audiodaten
+          im Arbeitsspeicher.
         </p>
         <p>
-          Bei Nutzung der Live-Transkription werden die im Browser erfassten Audioaufnahmen beim Klick auf "Stop Recording"
-          nach der finalen Verarbeitung aus dem Browser-Speicher entfernt.
+          Beim Stoppen bzw. Finalisieren einer Aufnahme werden die im Browser gehaltenen Audio-Objekte gelöscht
+          und erzeugte Blob-URLs widerrufen. Transkript und Memo bleiben sichtbar, bis die Seite geschlossen,
+          neu geladen oder vom Nutzer ersetzt werden.
         </p>
-      </section>
-
-      <section class="card legal-card">
-        <h2>6) KI-Modelle / Kein Training mit Nutzerdaten</h2>
         <p>
-          Audio- und Textdaten werden nicht zum Training der eingesetzten KI-Modelle verwendet.
-          Die Verarbeitung dient ausschließlich der angeforderten Transkription und Zusammenfassung.
+          Bildschirm-Schnappschüsse werden, sofern die Funktion genutzt wird, im Browser als Data-URLs im
+          Arbeitsspeicher gehalten und in der Galerie angezeigt. Sie werden beim Finalisieren der Aufnahme
+          ebenfalls aus dem Browserzustand entfernt. Der .txt-Export enthält keine Screenshots.
         </p>
-      </section>
 
-      <section class="card legal-card">
-        <h2>7) Betroffenenrechte</h2>
+        <h3>5. Export, KI-Modelle und Training</h3>
         <p>
-          Betroffene haben – je nach anwendbarem Recht – Rechte auf Auskunft, Berichtigung, Löschung,
-          Einschränkung der Verarbeitung und Widerspruch. Anfragen richten Sie bitte an die oben genannte Kontaktstelle.
+          Der Export erfolgt lokal als .txt-Datei im Browser und enthält Memo und Transkript. Es erfolgt kein
+          automatischer Upload an externe Dienste. Audio- und Textdaten werden von dieser Anwendung nicht zum
+          Training von KI-Modellen verwendet.
         </p>
-      </section>
 
-      <section class="card legal-card">
-        <h2>8) Rechtlicher Hinweis (§ 201 StGB)</h2>
+        <h3>6. Wichtiger Hinweis</h3>
         <p>
-          Nutzer tragen die Verantwortung, vor Aufzeichnung/Transkription alle erforderlichen Zustimmungen der Gesprächsteilnehmer einzuholen.
+          Diese Datenschutzerklärung beschreibt die technische Projektimplementierung und ersetzt keine
+          rechtliche Beratung. Für produktive, organisatorische oder öffentliche Nutzung ist eine eigene
+          rechtliche und datenschutzrechtliche Prüfung erforderlich.
         </p>
-      </section>
 
-      <footer class="footer">
-        <p><a href="/">← Zurück zur Anwendung</a></p>
-        <p><a href="/impressum">Impressum & Compliance</a></p>
-      </footer>
+        <footer class="footer">
+          <p><a href="/">Zurück zur Anwendung</a></p>
+          <p><a href="/impressum?lang=de">Impressum</a></p>
+        </footer>
+      </section>
     </main>
+    <script src="/static/legal-language.js?v=1"></script>
   </body>
 </html>
