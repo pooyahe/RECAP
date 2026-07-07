@@ -152,6 +152,14 @@ For plain HTTP instead of HTTPS:
 python server_control.py start --http --port 8000
 ```
 
+For any server reachable from another machine, set a shared access key:
+
+```bash
+RECAP_API_KEY=replace-with-a-long-random-key
+```
+
+The browser UI asks for this key when protected compute endpoints are called. API docs are disabled by default; set `RECAP_ENABLE_DOCS=1` only for local development.
+
 ## Docker setup
 
 Docker gives you the same host setup on Windows, Linux, and macOS as long as Docker Desktop or Docker Engine is available.
@@ -162,6 +170,8 @@ Docker gives you the same host setup on Windows, Linux, and macOS as long as Doc
 cp deploy/meetingmemo.env.example deploy/meetingmemo.env
 ```
 
+Set `RECAP_API_KEY` in that file before starting Docker. Compose refuses to start without it.
+
 2. Put your local models under:
 
 ```text
@@ -171,12 +181,14 @@ meeting_memo_realtime/models/
 3. Start the default HTTP container:
 
 ```bash
+RECAP_API_KEY=replace-with-a-long-random-key
 docker compose up --build recap
 ```
 
 For an NVIDIA GPU host, use the GPU override:
 
 ```bash
+RECAP_API_KEY=replace-with-a-long-random-key
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build recap
 ```
 
@@ -193,12 +205,14 @@ The compose file mounts these host folders into the container:
 If you want container-managed HTTPS with a self-signed certificate:
 
 ```bash
+RECAP_API_KEY=replace-with-a-long-random-key
 docker compose --profile https up --build recap-https
 ```
 
 For HTTPS on an NVIDIA GPU host:
 
 ```bash
+RECAP_API_KEY=replace-with-a-long-random-key
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile https up --build recap-https
 ```
 

@@ -10,6 +10,11 @@ services:
     environment:
       RECAP_HTTP_PORT: "8000"
       RECAP_WORKERS: "1"
+      RECAP_API_KEY: "${RECAP_API_KEY:?Set RECAP_API_KEY before running docker compose}"
+      RECAP_ENABLE_DOCS: "0"
+      RECAP_MAX_UPLOAD_MB: "128"
+      RECAP_RATE_LIMIT_REQUESTS: "20"
+      RECAP_RATE_LIMIT_WINDOW_SECONDS: "60"
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
       HF_DATASETS_OFFLINE: "1"
@@ -33,6 +38,11 @@ services:
     environment:
       RECAP_HTTPS_PORT: "8443"
       RECAP_WORKERS: "1"
+      RECAP_API_KEY: "${RECAP_API_KEY:?Set RECAP_API_KEY before running docker compose}"
+      RECAP_ENABLE_DOCS: "0"
+      RECAP_MAX_UPLOAD_MB: "128"
+      RECAP_RATE_LIMIT_REQUESTS: "20"
+      RECAP_RATE_LIMIT_WINDOW_SECONDS: "60"
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
       HF_DATASETS_OFFLINE: "1"

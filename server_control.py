@@ -316,7 +316,8 @@ def start_server(host: str, port: int, https: bool, workers: int) -> int:
     protocol = "HTTPS" if https else "HTTP"
     print(f"{protocol} server started successfully.")
     print(f"  Web UI: {_base_url(host, port, https)}/")
-    print(f"  API docs: {_base_url(host, port, https)}/docs")
+    if _coerce_bool_env("RECAP_ENABLE_DOCS", False):
+        print(f"  API docs: {_base_url(host, port, https)}/docs")
     print(f"  Logs: {log_path.name}")
     print(f"  Stop with: {Path(__file__).name} stop{' --https' if https else ''}")
     if https:

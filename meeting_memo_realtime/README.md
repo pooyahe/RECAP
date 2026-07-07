@@ -66,27 +66,33 @@ For plain HTTP:
 python server_control.py start --http --port 8000
 ```
 
+Set `RECAP_API_KEY` for any deployment reachable from another machine. Protected compute endpoints require this shared key, and the browser UI will prompt for it when needed. API docs are disabled by default; set `RECAP_ENABLE_DOCS=1` only for local development.
+
 Docker users can run the same app cross-platform with:
 
 ```bash
+RECAP_API_KEY=replace-with-a-long-random-key
 docker compose up --build recap
 ```
 
 On NVIDIA GPU hosts, use the GPU override:
 
 ```bash
+RECAP_API_KEY=replace-with-a-long-random-key
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build recap
 ```
 
 Or HTTPS with the optional profile:
 
 ```bash
+RECAP_API_KEY=replace-with-a-long-random-key
 docker compose --profile https up --build recap-https
 ```
 
 GPU plus HTTPS:
 
 ```bash
+RECAP_API_KEY=replace-with-a-long-random-key
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml --profile https up --build recap-https
 ```
 

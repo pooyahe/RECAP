@@ -16,14 +16,17 @@ session.  For brevity, the streaming endpoints here return
 from __future__ import annotations
 
 import asyncio
+import secrets
 import json
 import os
 import threading
 import uuid
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Dict, Any, List
 
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request, Form
+from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -33,10 +36,33 @@ from .diarizer_pyannote import Diarizer, NoDiarizationModel
 from .summarizer_llm import Summarizer, NoSummarizationModel
 
 
-app = FastAPI(title="RECAP â€“ Real-time Extraction of Conversation And Points")
+ROOT = Path(__file__).resolve().parent
+
+
+def _bool_env(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+ENABLE_DOCS = _bool_env("RECAP_ENABLE_DOCS", False)
+API_KEY = os.getenv("RECAP_API_KEY", "").strip()
+MAX_UPLOAD_BYTES = int(os.getenv("RECAP_MAX_UPLOAD_MB", "128")) * 1024 * 1024
+MAX_TRANSCRIPT_CHARS = int(os.getenv("RECAP_MAX_TRANSCRIPT_CHARS", "250000"))
+MAX_CUSTOM_PROMPT_CHARS = int(os.getenv("RECAP_MAX_CUSTOM_PROMPT_CHARS", "12000"))
+RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RECAP_RATE_LIMIT_WINDOW_SECONDS", "60"))
+RATE_LIMIT_REQUESTS = int(os.getenv("RECAP_RATE_LIMIT_REQUESTS", "20"))
+
+
+app = FastAPI(
+    title="RECAP - Real-time Extraction of Conversation And Points",
+    docs_url="/docs" if ENABLE_DOCS else None,
+    redoc_url="/redoc" if ENABLE_DOCS else None,
+    openapi_url="/openapi.json" if ENABLE_DOCS else None,
+)
 
 # Setup static files and templates
-ROOT = Path(__file__).resolve().parent
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
 
@@ -59,6 +85,16 @@ _active_transcriptions = 0
 # requests queue instead of thrashing a single GPU and degrading latency for
 # everyone.  Tune with MAX_CONCURRENT_GPU_JOBS.
 _GPU_SEMAPHORE = asyncio.Semaphore(int(os.getenv("MAX_CONCURRENT_GPU_JOBS", "1")))
+_rate_lock = threading.Lock()
+_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+
+_PROTECTED_PREFIXES = (
+    "/api/transcribe",
+    "/api/diarize",
+    "/api/memo",
+    "/process/file",
+    "/stream",
+)
 
 
 def _inc_active() -> None:
@@ -76,6 +112,73 @@ def _dec_active() -> None:
 def _get_active() -> int:
     with _active_lock:
         return _active_transcriptions
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",", 1)[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _is_loopback_client(request: Request) -> bool:
+    host = _client_ip(request)
+    return host in {"127.0.0.1", "::1", "localhost"}
+
+
+def _route_requires_auth(path: str) -> bool:
+    return path.startswith(_PROTECTED_PREFIXES)
+
+
+def _has_valid_api_key(request: Request) -> bool:
+    if not API_KEY:
+        return _is_loopback_client(request)
+    supplied = request.headers.get("x-recap-api-key", "")
+    if not supplied:
+        supplied = request.cookies.get("recap_api_key", "")
+    return secrets.compare_digest(supplied, API_KEY)
+
+
+def _rate_limit_key(request: Request) -> str:
+    return request.headers.get("x-recap-api-key") or _client_ip(request)
+
+
+def _check_rate_limit(request: Request) -> bool:
+    if RATE_LIMIT_REQUESTS <= 0:
+        return True
+    now = _time.time()
+    key = _rate_limit_key(request)
+    with _rate_lock:
+        bucket = _rate_buckets[key]
+        while bucket and now - bucket[0] > RATE_LIMIT_WINDOW_SECONDS:
+            bucket.popleft()
+        if len(bucket) >= RATE_LIMIT_REQUESTS:
+            return False
+        bucket.append(now)
+        return True
+
+
+class SecurityMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        path = request.url.path
+        protected = _route_requires_auth(path)
+        if protected and not _has_valid_api_key(request):
+            return JSONResponse({"detail": "Authentication required."}, status_code=401)
+        if protected and not _check_rate_limit(request):
+            return JSONResponse({"detail": "Too many requests."}, status_code=429)
+
+        content_length = request.headers.get("content-length")
+        if protected and content_length:
+            try:
+                if int(content_length) > MAX_UPLOAD_BYTES:
+                    return JSONResponse({"detail": "Request body too large."}, status_code=413)
+            except ValueError:
+                return JSONResponse({"detail": "Invalid Content-Length."}, status_code=400)
+
+        return await call_next(request)
+
+
+app.add_middleware(SecurityMiddleware)
 
 # Configuration: set paths to your local models here.  You can also set
 # these as environment variables for flexibility.
@@ -146,6 +249,18 @@ def _infer_audio_format(upload: UploadFile) -> str | None:
         if ext in {"mp3", "ogg", "opus", "webm", "flac", "m4a", "mp4"}:
             return ext
     return None
+
+
+async def _read_upload_bytes(upload: UploadFile) -> bytes:
+    data = await upload.read()
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Uploaded file is too large.")
+    return data
+
+
+def _validate_text_size(value: str, max_chars: int, field_name: str) -> None:
+    if len(value or "") > max_chars:
+        raise HTTPException(status_code=413, detail=f"{field_name} is too large.")
 
 
 def _to_markdown_list(items: List[str]) -> str:
@@ -249,10 +364,11 @@ def health():
         "ok": True,
         "app": app.title,
         "models": {
-            "whisper": WHISPER_MODEL_PATH,
-            "diarizer": DIARIZATION_MODEL_PATH,
-            "llm": SUMMARISER_MODEL_PATH
-        }
+            "whisper": bool(get_transcriber()),
+            "diarizer": getattr(get_diarizer(), "pipeline", None) is not None,
+            "llm": SUMMARISER_MODEL_PATH and Path(SUMMARISER_MODEL_PATH).exists(),
+        },
+        "docs_enabled": ENABLE_DOCS,
     }
 
 
@@ -321,7 +437,7 @@ async def _do_transcribe(
     turnGapSeconds: str | None,
 ) -> JSONResponse:
     """Inner transcription logic."""
-    audio_bytes = await audio.read()
+    audio_bytes = await _read_upload_bytes(audio)
     audio_format = _infer_audio_format(audio)
     upload_kb = round(len(audio_bytes) / 1024, 1)
     
@@ -347,7 +463,7 @@ async def _do_transcribe(
             f"{type(exc).__name__}: {exc}",
             flush=True,
         )
-        raise HTTPException(status_code=500, detail=f"Transcription failed: {exc}") from exc
+        raise HTTPException(status_code=500, detail="Transcription failed. Check server logs for details.") from exc
     
     # Diagnostics: log what we received and decoded
     transcript_text = transcription.get("text", "").strip()
@@ -447,7 +563,7 @@ async def diarize_existing_segments(
         if not isinstance(provided_segments, list):
             raise HTTPException(status_code=422, detail="'segments' must be a JSON array.")
 
-        audio_bytes = await audio.read()
+        audio_bytes = await _read_upload_bytes(audio)
         audio_format = _infer_audio_format(audio)
         diarizer_instance = get_diarizer()
         has_pipeline = getattr(diarizer_instance, "pipeline", None) is not None
@@ -513,9 +629,11 @@ async def generate_memo(
     """Generate a meeting memo from audio or an existing transcript."""
     diarised_segments: List[Dict[str, Any]] | None = None
     transcript_text = (transcript or "").strip()
+    _validate_text_size(transcript_text, MAX_TRANSCRIPT_CHARS, "Transcript")
+    _validate_text_size(customPrompt or "", MAX_CUSTOM_PROMPT_CHARS, "Custom prompt")
 
     if audio is not None:
-        audio_bytes = await audio.read()
+        audio_bytes = await _read_upload_bytes(audio)
         audio_format = _infer_audio_format(audio)
         # Transcribe
         transcriber_instance = get_transcriber()
@@ -576,18 +694,16 @@ async def generate_memo(
 @app.post("/process/file")
 async def process_file(file: UploadFile = File(...)) -> JSONResponse:
     """Process a single audio file and return a meeting memo as JSON."""
-    with _active_transcriptions.get_lock():
-        _active_transcriptions.value += 1
+    _inc_active()
     try:
         return await _do_process_file(file)
     finally:
-        with _active_transcriptions.get_lock():
-            _active_transcriptions.value = max(0, _active_transcriptions.value - 1)
+        _dec_active()
 
 
 async def _do_process_file(file: UploadFile) -> JSONResponse:
     """Inner file-processing logic."""
-    audio_bytes = await file.read()
+    audio_bytes = await _read_upload_bytes(file)
     # Transcribe
     transcriber_instance = get_transcriber()
     if transcriber_instance is None:

@@ -14,6 +14,7 @@ let selectedMicDeviceId = "";
 let recorderMimeType = "";
 const CAPTURE_SYSTEM_PREF_KEY = "meetingmemo.captureSystem";
 const TOOL_LANGUAGE_KEY = "meetingmemo.toolLanguage";
+const API_KEY_STORAGE_KEY = "meetingmemo.apiKey";
 
 const UI_TEXT = {
   en: {
@@ -304,6 +305,33 @@ function setStatus(msg) {
   els.status.textContent = msg;
 }
 
+function getStoredApiKey() {
+  return localStorage.getItem(API_KEY_STORAGE_KEY) || "";
+}
+
+function setStoredApiKey(value) {
+  const trimmed = (value || "").trim();
+  if (trimmed) {
+    localStorage.setItem(API_KEY_STORAGE_KEY, trimmed);
+  } else {
+    localStorage.removeItem(API_KEY_STORAGE_KEY);
+  }
+}
+
+async function authenticatedFetch(url, options = {}, retry = true) {
+  const headers = new Headers(options.headers || {});
+  const apiKey = getStoredApiKey();
+  if (apiKey) headers.set("X-RECAP-API-Key", apiKey);
+  const response = await fetch(url, { ...options, headers });
+  if (response.status === 401 && retry) {
+    const entered = prompt("Enter the RECAP access key for this server:");
+    if (entered === null) return response;
+    setStoredApiKey(entered);
+    return authenticatedFetch(url, options, false);
+  }
+  return response;
+}
+
 function syncStartButtonState() {
   const recordingActive = !!(mediaRecorder && mediaRecorder.state !== "inactive");
   const consentGiven = !!(els.consentConfirmed && els.consentConfirmed.checked);
@@ -590,7 +618,7 @@ async function sendTranscribeRequest(source, { incremental = false } = {}) {
   fd.append("mergeTurns", "1");
   fd.append("turnGapSeconds", "1.0");
 
-  const resp = await fetch("/api/transcribe", { method: "POST", body: fd });
+  const resp = await authenticatedFetch("/api/transcribe", { method: "POST", body: fd });
   const data = await safeReadJson(resp);
   if (!resp.ok) {
     const message =
@@ -665,7 +693,7 @@ async function transcribeWindowBlob(blob) {
   if (els.languageSelect && els.languageSelect.value) {
     fd.append("language", els.languageSelect.value);
   }
-  const resp = await fetch("/api/transcribe", { method: "POST", body: fd });
+  const resp = await authenticatedFetch("/api/transcribe", { method: "POST", body: fd });
   const data = await safeReadJson(resp);
   if (!resp.ok) {
     throw new Error((data && (data.detail || data.message)) || resp.statusText || "Transcription failed");
@@ -795,7 +823,7 @@ async function diarizeFinalSegments(fullBlob) {
     "segments",
     JSON.stringify(committedSegments.map((s) => ({ start: s.start, end: s.end, text: s.text })))
   );
-  const resp = await fetch("/api/diarize", { method: "POST", body: fd });
+  const resp = await authenticatedFetch("/api/diarize", { method: "POST", body: fd });
   const data = await safeReadJson(resp);
   if (!resp.ok) {
     throw new Error((data && (data.detail || data.message)) || "Diarization failed");
@@ -1309,7 +1337,7 @@ async function generateMemo() {
 
   let resp;
   try {
-    resp = await fetch("/api/memo", { method: "POST", body: fd });
+    resp = await authenticatedFetch("/api/memo", { method: "POST", body: fd });
   } catch (e) {
     setStatus(formatFetchFailureMessage(e, url));
     els.memoBtn.disabled = false;
