@@ -43,8 +43,8 @@ services:
       RECAP_ALLOW_MODEL_DOWNLOADS: "1"
       WHISPER_MODEL_PATH: "tiny"
       DIARIZATION_MODEL_PATH: ""
-      SUMMARISER_MODEL_PATH: "/app/meeting_memo_realtime/models/llm/Qwen2.5-7B-Instruct-Q6_K_L.gguf"
-      RECAP_DEMO_LLM_URL: "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q6_K_L.gguf"
+      SUMMARISER_MODEL_PATH: "/app/meeting_memo_realtime/models/llm/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"
+      RECAP_DEMO_LLM_URL: "https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf"
     volumes:
       - recap-demo-cache:/home/appuser/.cache
       - recap-demo-llm:/app/meeting_memo_realtime/models/llm

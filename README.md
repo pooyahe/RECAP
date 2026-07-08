@@ -30,7 +30,7 @@ The demo prioritizes fast setup over transcript quality. Larger local models imp
 
 ### Demo With Auto-Downloaded Local LLM
 
-If you also want local LLM memo generation in the demo, this branch includes an opt-in LLM profile. It downloads the Qwen2.5 7B Q6 GGUF into a Docker volume and uses it as `SUMMARISER_MODEL_PATH`:
+If you also want local LLM memo generation in the demo, this branch includes an opt-in LLM profile. It downloads the Qwen2.5 1.5B Q4 GGUF into a Docker volume and uses it as `SUMMARISER_MODEL_PATH`:
 
 ```bash
 docker compose -f docker-compose.demo.yml --profile llm up --build recap-demo-llm
@@ -39,10 +39,10 @@ docker compose -f docker-compose.demo.yml --profile llm up --build recap-demo-ll
 Model used:
 
 ```text
-https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q6_K_L.gguf
+https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf
 ```
 
-This is several GB and may take a while on first run. The model is stored in the `recap-demo-llm` Docker volume and reused on later runs. It is not committed to Git and not baked into the image.
+This is still a large download, but much smaller than a 7B model. The model is stored in the `recap-demo-llm` Docker volume and reused on later runs. It is not committed to Git and not baked into the image.
 
 ## What the app does
 
