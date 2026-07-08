@@ -18,8 +18,8 @@ RUN pip install --upgrade pip \
     && pip install -r meeting_memo_realtime/requirements-demo.txt
 
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
-    && mkdir -p /app/certs \
-    && chown appuser:appuser /app /app/certs
+    && mkdir -p /app/certs /home/appuser/.cache \
+    && chown appuser:appuser /app /app/certs /home/appuser/.cache
 
 COPY --chown=appuser:appuser . .
 

@@ -20,8 +20,8 @@ RUN pip install --upgrade pip setuptools wheel \
     && pip install -r meeting_memo_realtime/requirements-demo-llm.txt
 
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
-    && mkdir -p /app/certs /app/meeting_memo_realtime/models/llm \
-    && chown appuser:appuser /app /app/certs /app/meeting_memo_realtime/models/llm
+    && mkdir -p /app/certs /app/meeting_memo_realtime/models/llm /home/appuser/.cache \
+    && chown appuser:appuser /app /app/certs /app/meeting_memo_realtime/models/llm /home/appuser/.cache
 
 COPY --chown=appuser:appuser . .
 
