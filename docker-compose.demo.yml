@@ -23,5 +23,43 @@ services:
       - recap-demo-cache:/home/appuser/.cache
     command: ["python", "server_control.py", "run", "--http", "--host", "0.0.0.0", "--port", "8000"]
 
+  recap-demo-llm:
+    build:
+      context: .
+      dockerfile: Dockerfile.demo-llm
+    container_name: recap-demo-llm
+    profiles: ["llm"]
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      RECAP_HTTP_PORT: "8000"
+      RECAP_WORKERS: "1"
+      RECAP_API_KEY: "demo-local-key"
+      RECAP_ENABLE_DOCS: "0"
+      RECAP_MAX_UPLOAD_MB: "64"
+      RECAP_RATE_LIMIT_REQUESTS: "30"
+      RECAP_RATE_LIMIT_WINDOW_SECONDS: "60"
+      RECAP_ALLOW_MODEL_DOWNLOADS: "1"
+      WHISPER_MODEL_PATH: "tiny"
+      DIARIZATION_MODEL_PATH: ""
+      SUMMARISER_MODEL_PATH: "/app/meeting_memo_realtime/models/llm/Qwen2.5-7B-Instruct-Q6_K_L.gguf"
+      RECAP_DEMO_LLM_URL: "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q6_K_L.gguf"
+    volumes:
+      - recap-demo-cache:/home/appuser/.cache
+      - recap-demo-llm:/app/meeting_memo_realtime/models/llm
+    command:
+      - /bin/sh
+      - -lc
+      - |
+        set -eu
+        mkdir -p /app/meeting_memo_realtime/models/llm
+        if [ ! -s "$${SUMMARISER_MODEL_PATH}" ]; then
+          echo "Downloading demo GGUF model. This is several GB and may take a while..."
+          curl -L --fail --continue-at - "$${RECAP_DEMO_LLM_URL}" -o "$${SUMMARISER_MODEL_PATH}"
+        fi
+        python server_control.py run --http --host 0.0.0.0 --port 8000
+
 volumes:
   recap-demo-cache:
+  recap-demo-llm:

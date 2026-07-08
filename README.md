@@ -28,6 +28,22 @@ demo-local-key
 
 The demo prioritizes fast setup over transcript quality. Larger local models improve quality and enable better production-style behavior.
 
+### Demo With Auto-Downloaded Local LLM
+
+If you also want local LLM memo generation in the demo, this branch includes an opt-in LLM profile. It downloads the Qwen2.5 7B Q6 GGUF into a Docker volume and uses it as `SUMMARISER_MODEL_PATH`:
+
+```bash
+docker compose -f docker-compose.demo.yml --profile llm up --build recap-demo-llm
+```
+
+Model used:
+
+```text
+https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q6_K_L.gguf
+```
+
+This is several GB and may take a while on first run. The model is stored in the `recap-demo-llm` Docker volume and reused on later runs. It is not committed to Git and not baked into the image.
+
 ## What the app does
 
 - Transcribes audio with Whisper / Faster-Whisper
