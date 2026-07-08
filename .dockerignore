@@ -1,6 +1,7 @@
 *
 !Dockerfile
 !Dockerfile.gpu
+!Dockerfile.demo
 !.dockerignore
 !server_control.py
 !meeting_memo_realtime/

@@ -1,0 +1,13 @@
+# Lightweight demo runtime: transcription + web UI only.
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+
+pydub==0.25.1
+soundfile==0.12.1
+numpy==2.2.6
+
+ctranslate2==4.6.0
+faster-whisper==1.1.1
+
+cryptography==46.0.3

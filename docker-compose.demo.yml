@@ -1,0 +1,27 @@
+services:
+  recap-demo:
+    build:
+      context: .
+      dockerfile: Dockerfile.demo
+    container_name: recap-demo
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      RECAP_HTTP_PORT: "8000"
+      RECAP_WORKERS: "1"
+      RECAP_API_KEY: "demo-local-key"
+      RECAP_ENABLE_DOCS: "0"
+      RECAP_MAX_UPLOAD_MB: "64"
+      RECAP_RATE_LIMIT_REQUESTS: "30"
+      RECAP_RATE_LIMIT_WINDOW_SECONDS: "60"
+      RECAP_ALLOW_MODEL_DOWNLOADS: "1"
+      WHISPER_MODEL_PATH: "tiny"
+      DIARIZATION_MODEL_PATH: ""
+      SUMMARISER_MODEL_PATH: "/app/meeting_memo_realtime/models/llm/mistral-7b-instruct-q4.gguf"
+    volumes:
+      - recap-demo-cache:/home/appuser/.cache
+    command: ["python", "server_control.py", "run", "--http", "--host", "0.0.0.0", "--port", "8000"]
+
+volumes:
+  recap-demo-cache:

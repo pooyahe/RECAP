@@ -61,10 +61,12 @@ class WhisperTranscriber:
             # float16 for GPU, int8 for CPU to save memory
             compute_type = "float16" if device == "cuda" else "int8"
         self.model_path = model_path
-        if not os.path.isfile(model_path) and not os.path.isdir(model_path):
+        allow_downloads = os.getenv("RECAP_ALLOW_MODEL_DOWNLOADS", "").strip().lower() in {"1", "true", "yes", "on"}
+        if not allow_downloads and not os.path.isfile(model_path) and not os.path.isdir(model_path):
             raise ModelNotAvailableError(
                 f"Whisper model file or directory not found at: {model_path}. "
-                "RECAP is local-only and will not download models at runtime."
+                "RECAP is local-only and will not download models at runtime. "
+                "Set RECAP_ALLOW_MODEL_DOWNLOADS=1 only for the demo branch quickstart."
             )
         # Initialise Whisper from local model files only.
         # CUDA can be present but unusable if the host driver/container CUDA stack is

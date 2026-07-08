@@ -8,6 +8,26 @@ The project is designed to run inside your own environment. Audio stays on your 
 
 This is an open-source portfolio project by **Dr. Pouya Hedayati**, not a commercial hosted service. Use, modification, and redistribution are permitted under the MIT License as long as the copyright/license notice is preserved. Keep `NOTICE` with forks or redistributed copies to identify the original author and source project.
 
+## Why Local?
+
+Meeting audio often contains names, decisions, customer context, and sensitive operational details. RECAP keeps recording, transcription, and memo generation on infrastructure you control instead of sending meeting data to a third-party transcription or LLM API.
+
+## 5-Minute Demo Branch Quickstart
+
+This `Demo-Branch` includes a lightweight demo compose file so visitors can see the UI and try transcription quickly. It uses Faster-Whisper `tiny`, skips diarization, and falls back to a local heuristic memo if no GGUF LLM is present. The tiny model may be downloaded into a Docker volume on first run; use the full local-only setup below for private/offline deployments.
+
+```bash
+docker compose -f docker-compose.demo.yml up --build
+```
+
+Open `http://localhost:8000/`. When prompted for the access key, enter:
+
+```text
+demo-local-key
+```
+
+The demo prioritizes fast setup over transcript quality. Larger local models improve quality and enable better production-style behavior.
+
 ## What the app does
 
 - Transcribes audio with Whisper / Faster-Whisper
