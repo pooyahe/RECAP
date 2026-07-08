@@ -114,16 +114,26 @@ def _get_active() -> int:
         return _active_transcriptions
 
 
-def _client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",", 1)[0].strip()
+def _peer_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
 def _is_loopback_client(request: Request) -> bool:
-    host = _client_ip(request)
+    host = _peer_ip(request)
     return host in {"127.0.0.1", "::1", "localhost"}
+
+
+def _client_ip(request: Request) -> str:
+    """Return a rate-limit identity without trusting spoofable X-Forwarded-For.
+
+    Direct clients can set X-Forwarded-For themselves, so it must not affect
+    authentication or rate limiting. If RECAP is behind the bundled local nginx
+    proxy, the immediate peer is loopback and nginx overwrites X-Real-IP with
+    the original client address; only then do we use that header.
+    """
+    if _is_loopback_client(request):
+        return request.headers.get("x-real-ip") or _peer_ip(request)
+    return _peer_ip(request)
 
 
 def _route_requires_auth(path: str) -> bool:
@@ -140,7 +150,9 @@ def _has_valid_api_key(request: Request) -> bool:
 
 
 def _rate_limit_key(request: Request) -> str:
-    return request.headers.get("x-recap-api-key") or _client_ip(request)
+    supplied_key = request.headers.get("x-recap-api-key") or request.cookies.get("recap_api_key", "")
+    key_marker = "auth" if API_KEY and secrets.compare_digest(supplied_key, API_KEY) else "anon"
+    return f"{key_marker}:{_client_ip(request)}"
 
 
 def _check_rate_limit(request: Request) -> bool:

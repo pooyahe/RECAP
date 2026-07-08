@@ -68,6 +68,8 @@ python server_control.py start --http --port 8000
 
 Set `RECAP_API_KEY` for any deployment reachable from another machine. Protected compute endpoints require this shared key, and the browser UI will prompt for it when needed. API docs are disabled by default; set `RECAP_ENABLE_DOCS=1` only for local development.
 
+RECAP ignores client-supplied `X-Forwarded-For` for authentication and rate limiting. With the bundled nginx proxy, the app only uses `X-Real-IP` when the immediate peer is the local proxy. Keep nginx `client_max_body_size` enabled for early upload rejection; the app also enforces its own upload cap after receive.
+
 Docker users can run the same app cross-platform with:
 
 ```bash

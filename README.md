@@ -160,6 +160,8 @@ RECAP_API_KEY=replace-with-a-long-random-key
 
 The browser UI asks for this key when protected compute endpoints are called. API docs are disabled by default; set `RECAP_ENABLE_DOCS=1` only for local development.
 
+RECAP intentionally ignores client-supplied `X-Forwarded-For` for authentication and rate limiting. When using the bundled nginx proxy, `X-Real-IP` is trusted only from the local proxy connection. Keep nginx `client_max_body_size` enabled for the strongest early upload rejection; the FastAPI app also rejects oversized uploads after receive as a second guard.
+
 ## Docker setup
 
 Docker gives you the same host setup on Windows, Linux, and macOS as long as Docker Desktop or Docker Engine is available.

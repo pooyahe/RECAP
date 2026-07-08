@@ -1521,6 +1521,8 @@ const DETAIL_LEVEL_KEY = "meetingmemo.detailLevel";
 const CUSTOM_PROMPT_KEY = "meetingmemo.customPrompt";
 let _promptPresets = {};
 
+// The shared server key is stored for convenience. Keep future rendered
+// content on textContent/value paths so untrusted HTML cannot read it via XSS.
 (function initAdvancedOptions() {
   if (!els.advancedToggle || !els.advancedOptions) return;
 
