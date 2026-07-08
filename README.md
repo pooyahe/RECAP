@@ -30,7 +30,9 @@ The demo prioritizes fast setup over transcript quality. Larger local models imp
 
 ### Demo With Auto-Downloaded Local LLM
 
-If you also want local LLM memo generation in the demo, this branch includes an opt-in LLM profile. It downloads the Qwen2.5 1.5B Q4 GGUF into a Docker volume and uses it as `SUMMARISER_MODEL_PATH`:
+The default demo above only starts `recap-demo`; it does not download or load the GGUF LLM. It can still create a local heuristic memo, but Qwen-backed memo generation is only enabled by the optional `llm` profile.
+
+If you also want local LLM memo generation in the demo, this branch includes an opt-in LLM profile. It starts `recap-demo-llm`, downloads the Qwen2.5 1.5B Q4 GGUF into a Docker volume, and uses it as `SUMMARISER_MODEL_PATH`:
 
 ```bash
 docker compose -f docker-compose.demo.yml --profile llm up --build recap-demo-llm
@@ -43,6 +45,8 @@ https://huggingface.co/bartowski/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/Qwen2.5
 ```
 
 This is still a large download, but much smaller than a 7B model. The model is stored in the `recap-demo-llm` Docker volume and reused on later runs. It is not committed to Git and not baked into the image.
+
+To check whether the LLM demo has been initialized, look for the `recap-demo-llm` container and the `ready_meeting_memo_app_recap-demo-llm` Docker volume. If only `recap-demo` and `ready_meeting_memo_app_recap-demo-cache` exist, the lightweight ASR demo is running but Qwen has not been downloaded yet.
 
 ## What the app does
 
