@@ -1,29 +1,46 @@
-*
+**
+
+# Docker build files
 !Dockerfile
 !Dockerfile.gpu
 !Dockerfile.demo
 !Dockerfile.demo-llm
 !.dockerignore
-!server_control.py
-!meeting_memo_realtime/
-!meeting_memo_realtime/**
 
-# Even inside the whitelisted app tree, keep local runtime assets out of the image.
-meeting_memo_realtime/venv/
-meeting_memo_realtime/venv/**
-meeting_memo_realtime/models/**
+# Project entrypoint and docs useful inside the image
+!server_control.py
+!README.md
+
+# Runtime source
+!meeting_memo_realtime/
+meeting_memo_realtime/**
+!meeting_memo_realtime/*.py
+!meeting_memo_realtime/*.txt
+!meeting_memo_realtime/README.md
+
+# Frontend assets
+!meeting_memo_realtime/static/
+meeting_memo_realtime/static/**
+!meeting_memo_realtime/static/**
+!meeting_memo_realtime/templates/
+meeting_memo_realtime/templates/**
+!meeting_memo_realtime/templates/**
+
+# Lightweight test/sample assets
+!meeting_memo_realtime/tests/
+meeting_memo_realtime/tests/**
+!meeting_memo_realtime/tests/*.txt
+
+# Keep model directories documented, but never ship local model weights.
 !meeting_memo_realtime/models/
+meeting_memo_realtime/models/**
 !meeting_memo_realtime/models/README.md
 !meeting_memo_realtime/models/whisper/
+meeting_memo_realtime/models/whisper/**
 !meeting_memo_realtime/models/whisper/README.md
 !meeting_memo_realtime/models/diarizer/
+meeting_memo_realtime/models/diarizer/**
 !meeting_memo_realtime/models/diarizer/README.md
 !meeting_memo_realtime/models/llm/
+meeting_memo_realtime/models/llm/**
 !meeting_memo_realtime/models/llm/README.md
-meeting_memo_realtime/**/__pycache__/
-meeting_memo_realtime/**/*.pyc
-
-# Other large local artifacts that should never ship
-.git/
-*.gguf
-*.zip

@@ -17,11 +17,11 @@ COPY meeting_memo_realtime/requirements-demo.txt meeting_memo_realtime/requireme
 RUN pip install --upgrade pip \
     && pip install -r meeting_memo_realtime/requirements-demo.txt
 
-COPY . .
-
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
     && mkdir -p /app/certs \
-    && chown -R appuser:appuser /app
+    && chown appuser:appuser /app /app/certs
+
+COPY --chown=appuser:appuser . .
 
 USER appuser
 
